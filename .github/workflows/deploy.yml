@@ -2,7 +2,7 @@
 # Needs (repo Settings):
 #   - Pages: Source = "GitHub Actions"
 #   - Variables (Settings → Secrets and variables → Actions → Variables):
-#       VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY  (public values, same as .env.example)
+#       VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_GOOGLE_CLIENT_ID  (public values, same as .env.example)
 # Never put the sb_secret_ key here.
 name: Deploy to GitHub Pages
 
@@ -35,6 +35,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

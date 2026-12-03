@@ -16,6 +16,8 @@ export interface Api {
   getUser(): Promise<AuthUser | null>
   onAuthChange(cb: () => void): () => void
   signIn(): Promise<void>
+  /** Sign in with an ID token from Google's own button (Supabase only; the demo has none). */
+  signInWithGoogleToken?(token: string, nonce: string): Promise<void>
   signOut(): Promise<void>
 
   getForm(): Promise<OrderForm>

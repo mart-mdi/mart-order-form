@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Snow from './components/Snow'
 import SpinGarment from './components/SpinGarment'
 import { ApiCtx, Spinner, ToastProvider } from './components/ui'
 import type { Api, AuthUser } from './lib/api'
 import { friendlyError } from './lib/api'
+import { googleButtonConfigured, renderGoogleButton } from './lib/google'
 import type { Line } from './lib/order'
 import { redirectErrorMessage } from './lib/redirect'
 import { applySkin, resolveTheme, ThemeCtx, useTheme, type Theme, type ThemeId } from './lib/theme'
@@ -165,6 +166,33 @@ function Login({ api, error }: { api: Api; error: string | null }) {
   const theme = useTheme()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(error)
+  // Google's own button when it can load; the redirect sign-in stays as the fallback
+  const gbox = useRef<HTMLDivElement>(null)
+  const [gReady, setGReady] = useState(false)
+  const useGis = googleButtonConfigured && !!api.signInWithGoogleToken && !IN_APP
+  useEffect(() => {
+    if (!useGis || !gbox.current) return
+    renderGoogleButton(gbox.current, async (token, nonce) => {
+      setBusy(true)
+      setErr(null)
+      try {
+        await api.signInWithGoogleToken!(token, nonce)
+      } catch (e) {
+        setErr(redirectErrorMessage(e instanceof Error ? e.message : String(e)))
+        setBusy(false)
+      }
+    }).then(() => setGReady(true), () => setGReady(false))
+  }, [api, useGis])
+  const redirectSignIn = async () => {
+    setBusy(true)
+    setErr(null)
+    try {
+      await api.signIn()
+    } catch (e) {
+      setErr(friendlyError(e))
+      setBusy(false)
+    }
+  }
   return (
     <section className="login">
       {theme.snow && <div className="snow-layer"><Snow /></div>}
@@ -178,20 +206,16 @@ function Login({ api, error }: { api: Api; error: string | null }) {
           </p>
         )}
         {err && <p className="error" role="alert">{err}</p>}
-        <button type="button" className="btn primary big" disabled={busy} onClick={async () => {
-          setBusy(true)
-          setErr(null)
-          try {
-            await api.signIn()
-          } catch (e) {
-            setErr(friendlyError(e))
-            setBusy(false)
-          }
-        }}>
-          <GoogleG /> {busy ? 'Opening Google…' : 'Sign in with Google'}
-        </button>
+        {useGis && <div ref={gbox} className="gis-btn" aria-busy={busy || undefined} />}
+        {gReady ? (
+          <button type="button" className="link small" disabled={busy} onClick={() => void redirectSignIn()}>Button not working? Sign in another way</button>
+        ) : (
+          <button type="button" className="btn primary big" disabled={busy} onClick={() => void redirectSignIn()}>
+            <GoogleG /> {busy ? 'Opening Google…' : 'Sign in with Google'}
+          </button>
+        )}
         <p className="fineprint">Use your @mdi.ac.in account. You'll only ever see your own orders.</p>
-        <p className="fineprint">Google will say “continue to …supabase.co”. That's the database MART's orders are kept in, so it's safe to continue. <a href="./about/">About MART Orders</a> · <a href="./privacy/">Privacy</a></p>
+        <p className="fineprint">If Google says “continue to …supabase.co”, that's the database MART's orders are kept in, so it's safe to continue. <a href="./about/">About MART Orders</a> · <a href="./privacy/">Privacy</a></p>
       </div>
       <Showcase />
       <div className="ticker" aria-hidden="true">

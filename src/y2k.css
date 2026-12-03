@@ -219,3 +219,7 @@ h2.cz-h { margin: 0 0 14px; }
   .login-word { font-size: clamp(56px, 6.6vw, 120px); }
   .login-copy, .done-copy { padding-left: clamp(0px, 4vw, 64px); }
 }
+/* Google's own sign-in button: an iframe Google draws; just give it room and keep it left-aligned */
+.gis-btn { min-height: 44px; width: min(100%, 400px); }
+.gis-btn:empty { display: none; }
+.login .link.small { justify-self: start; }
