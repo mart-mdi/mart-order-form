@@ -169,6 +169,7 @@ function Login({ api, error }: { api: Api; error: string | null }) {
   // Google's own button when it can load; the redirect sign-in stays as the fallback
   const gbox = useRef<HTMLDivElement>(null)
   const [gReady, setGReady] = useState(false)
+  const [gFailed, setGFailed] = useState(false)
   const useGis = googleButtonConfigured && !!api.signInWithGoogleToken && !IN_APP
   useEffect(() => {
     if (!useGis || !gbox.current) return
@@ -181,7 +182,7 @@ function Login({ api, error }: { api: Api; error: string | null }) {
         setErr(redirectErrorMessage(e instanceof Error ? e.message : String(e)))
         setBusy(false)
       }
-    }).then(() => setGReady(true), () => setGReady(false))
+    }).then(() => setGReady(true), () => setGFailed(true))
   }, [api, useGis])
   const redirectSignIn = async () => {
     setBusy(true)
@@ -211,9 +212,8 @@ function Login({ api, error }: { api: Api; error: string | null }) {
           {err && <p className="error" role="alert">{err}</p>}
           {busy && gReady && <p className="dock-status" role="status">Signing you in…</p>}
           {useGis && <div ref={gbox} className="gis-btn" aria-busy={busy || undefined} />}
-          {gReady ? (
-            <button type="button" className="link small" disabled={busy} onClick={() => void redirectSignIn()}>Button not working? Sign in another way</button>
-          ) : (
+          {/* the redirect sign-in shows only when Google's button can't load (in-app browsers, blocked script) */}
+          {(!useGis || gFailed) && (
             <button type="button" className="btn primary big" disabled={busy} onClick={() => void redirectSignIn()}>
               <GoogleG /> {busy ? 'Opening Google…' : 'Sign in with Google'}
             </button>
