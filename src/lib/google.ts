@@ -45,5 +45,5 @@ export async function renderGoogleButton(el: HTMLElement, onToken: (token: strin
     ux_mode: 'popup',
     callback: (r: { credential: string }) => onToken(r.credential, nonce),
   })
-  g.accounts.id.renderButton(el, { theme: 'filled_black', shape: 'pill', size: 'large', text: 'signin_with', width: Math.min(Math.max(el.offsetWidth, 240), 400) })
+  g.accounts.id.renderButton(el, { theme: 'outline', shape: 'pill', size: 'large', text: 'signin_with', logo_alignment: 'center', width: Math.min(Math.max(el.offsetWidth, 240), 400) })
 }
