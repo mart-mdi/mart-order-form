@@ -1,8 +1,9 @@
 // Garment preview. Polo rounds: the 3D polo (ported from the 2026-11-20 prototype, see lib/shirt3d.ts)
 // when the phone can do WebGL and the student hasn't asked for reduced motion; otherwise a 2D
-// front/back flip. Hoodie rounds: the 2D hoodie for now (a 3D hoodie model comes later, same props).
+// front/back flip. Hoodie rounds: the real product photos (lib/hoodiePhotos.ts), the 2D drawing for colours without one.
 import { lazy, Suspense, useState } from 'react'
 import { hoodieInk, swatch } from '../lib/colours'
+import { hoodiePhoto } from '../lib/hoodiePhotos'
 import type { Garment as GarmentKind } from '../lib/theme'
 
 const Shirt3D = lazy(() => import('./Shirt3D'))
@@ -105,7 +106,31 @@ export function Polo({ side, colour, printName, printBatch }: ArtProps) {
 const HOODIE =
   'M98 50 L44 64 Q26 72 22 96 L10 262 Q26 274 50 268 L60 162 L60 284 Q150 296 240 284 L240 162 L250 268 Q274 274 290 262 L278 96 Q274 72 256 64 L202 50 Z'
 
-export function Hoodie({ side, colour, printName, printBatch }: ArtProps) {
+/**
+ * The real hoodie: the product photo, with the student's name printed where the design sheet had
+ * "YOUR TEXT" (same place, size and ink). Colours without a photo fall back to the drawing below.
+ */
+function HoodiePhotoArt({ side, colour, printName }: ArtProps) {
+  const ph = hoodiePhoto(colour)!
+  const at = ph.name
+  return (
+    <span className="hoodie-photo" role="img" aria-label={`${colour} hoodie, ${side}`}>
+      <img src={side === 'front' ? ph.front : ph.back} alt="" draggable={false} decoding="async" />
+      {side === 'back' && at && printName && (
+        <span className="hp-name" aria-hidden="true"
+          style={{ left: `${at.x}%`, top: `${at.y}%`, fontSize: `${(at.h / 0.72).toFixed(2)}cqh`, color: ph.ink }}>
+          {printName}
+        </span>
+      )}
+    </span>
+  )
+}
+
+export function Hoodie(p: ArtProps) {
+  return hoodiePhoto(p.colour) ? <HoodiePhotoArt {...p} /> : <HoodieDrawing {...p} />
+}
+
+function HoodieDrawing({ side, colour, printName, printBatch }: ArtProps) {
   const s = swatch(colour)
   const ink = hoodieInk(colour)
   const shade = `shade-hoodie-${side}`

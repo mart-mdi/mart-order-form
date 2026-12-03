@@ -62,7 +62,10 @@ stickers and garments. Motion: marquee/ticker loops, the headline stretch-in, th
 (ease-out `cubic-bezier(.16,1,.3,1)`); reduced motion turns them into short fades and stops the loops.
 
 ## Garments
-Polo: the 3D model (2D fallback). Hoodie: the 2D drawing after the 2026-11-27 design sheet: oversized,
-"mandevian" on the back with the name under a rule, MDI GURGAON on the chest, batch year stacked on
-the lower front. Colours black / brown / cream with lavender or sky-blue print (`hoodieInk`). The
-lettering is a font stand-in until the real artwork arrives; 3D models from photos are pending.
+Polo: the 3D model (2D fallback). Hoodie: the **real product photos** (`src/assets/hoodies/`,
+`src/lib/hoodiePhotos.ts`), cut from the 2026-12 design sheets with the background removed, on the
+same two-sided turning card (drag, arrows, Front/Back). Four colours: Black (lavender print),
+Sage Green (cream print), Plum (peach print), Navy Blue (the quarter-zip: embroidered MDI GURGAON and
+1972, plain back). "YOUR TEXT" was taken off the back; the student's name prints in its place, in the
+same bold sans and ink. Product colours are matched by name (black / green, sage / navy, blue /
+plum, purple, wine); any other colour falls back to the 2D drawing.

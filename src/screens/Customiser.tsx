@@ -4,6 +4,7 @@ import SpinGarment from '../components/SpinGarment'
 import Snow from '../components/Snow'
 import { Choice, Field, Sheet, useFileUrl, useToast } from '../components/ui'
 import { swatch } from '../lib/colours'
+import { hoodiePhoto } from '../lib/hoodiePhotos'
 import { itemCap, lineErrors, linesTotal, newLine, pickProduct, type Draft, type Line, type LineErrors } from '../lib/order'
 import { useTheme } from '../lib/theme'
 import type { OrderForm } from '../lib/types'
@@ -98,11 +99,12 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
 
   const printName = wip.no_name ? '' : wip.name.trim()
   const sw = swatch(product?.colour ?? '')
+  const shirtBase = (theme.garment === 'hoodie' && hoodiePhoto(product?.colour ?? '')?.fabric) || sw.base
   const total = linesTotal(form, bag)
   const cta = editing ? 'Update item' : full ? `Bag full (${cap})` : 'Add to bag'
 
   return (
-    <div className="cz" style={{ ['--shirt' as string]: sw.base }}>
+    <div className="cz" style={{ ['--shirt' as string]: shirtBase }}>
       <div className="cz-stage">
         {theme.snow && <Snow />}
         <div className="cz-orbit" aria-hidden="true" />
@@ -148,7 +150,8 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             }}
             render={(id) => {
               const p = form.products.find((x) => x.id === id)!
-              return <><i className="swatch" style={{ background: swatch(p.colour).base }} /><span className="sr-only">{p.colour}, {inr(p.price_inr)}</span></>
+              const fabric = (theme.garment === 'hoodie' && hoodiePhoto(p.colour)?.fabric) || swatch(p.colour).base
+              return <><i className="swatch" style={{ background: fabric }} /><span className="sr-only">{p.colour}, {inr(p.price_inr)}</span></>
             }} />
           <p className="cz-cap">
             <b>{product?.colour}</b> · {product ? lineName(product) : ''} · {inr(product?.price_inr ?? 0)}

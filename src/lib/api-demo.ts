@@ -49,9 +49,10 @@ export function createDemoApi(): Api {
   ]
   const hoodieSizes = ['S', 'M', 'L', 'XL', 'XXL']
   const hoodies = [
-    { id: 'h-black', name: 'Winter Hoodie Black', colour: 'Black', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
-    { id: 'h-brown', name: 'Winter Hoodie Brown', colour: 'Brown', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
-    { id: 'h-cream', name: 'Winter Hoodie Cream', colour: 'Cream', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
+    { id: 'h-black', name: 'Winter Hoodie Black', colour: 'Black', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print and your name on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
+    { id: 'h-green', name: 'Winter Hoodie Sage Green', colour: 'Sage Green', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print and your name on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
+    { id: 'h-navy', name: 'Winter Quarter-Zip Navy Blue', colour: 'Navy Blue', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Fleece quarter-zip. MDI Gurgaon embroidered on the chest, 1972 on the sleeve.', photo_paths: [] as string[], allow_custom_size: false } },
+    { id: 'h-plum', name: 'Winter Hoodie Plum', colour: 'Plum', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print and your name on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
   ]
   // the demo round sells polos or hoodies depending on its theme
   const cur = () => (round.theme === 'hoodies' ? hoodies : tees)
