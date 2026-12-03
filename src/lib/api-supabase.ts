@@ -50,6 +50,11 @@ export function createSupabaseApi(): Api {
       if (error) throw error
     },
 
+    async signInWithGoogleToken(token, nonce) {
+      const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce })
+      if (error) throw error
+    },
+
     async signOut() {
       try {
         clearDrafts(localStorage)

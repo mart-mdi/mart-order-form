@@ -5,19 +5,21 @@ import react from '@vitejs/plugin-react'
 /**
  * Content-Security-Policy for the built site. GitHub Pages can't send security headers, so it goes
  * in a <meta> tag. Only on `build`: the dev server needs inline scripts for hot reload.
- * Allows: our own files, Google Fonts, and the Supabase project (API, storage images, realtime).
+ * Allows: our own files, Google Fonts, the Supabase project (API, storage images, realtime) and
+ * Google's sign-in button (script, its iframe and styles).
  */
 export function cspFor(supabaseUrl: string | undefined): string {
   const sb = supabaseUrl ? new URL(supabaseUrl).origin : ''
   const sbWs = sb ? sb.replace(/^https:/, 'wss:') : ''
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' https://accounts.google.com/gsi/client",
+    'frame-src https://accounts.google.com/gsi/',
     // React sets inline style attributes (swatch colours, sizes)
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
     "font-src 'self' https://fonts.gstatic.com",
     `img-src 'self' data: blob: ${sb}`.trim(),
-    `connect-src 'self' ${sb} ${sbWs}`.trim(),
+    `connect-src 'self' ${sb} ${sbWs} https://accounts.google.com/gsi/`.trim(),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
