@@ -206,8 +206,7 @@ function Login({ api, error }: { api: Api; error: string | null }) {
           </p>
         )}
         {err && <p className="error" role="alert">{err}</p>}
-        <p className="fineprint">You'll only ever see your own orders. {gReady ? '' : 'If Google says “continue to …supabase.co”, that’s MART’s order database, so it’s safe. '}<a href="./about/">About</a> · <a href="./privacy/">Privacy</a></p>
-        {/* sign-in lives in a bar pinned to the bottom on phones (like Add to bag), inline on laptops */}
+        {/* sign-in sits right under the pitch, inside the first screen on phones */}
         <div className="login-dock">
           <p className="dock-label">Sign in with your <b>@mdi.ac.in</b> account to order</p>
           {useGis && <div ref={gbox} className="gis-btn" aria-busy={busy || undefined} />}
@@ -219,6 +218,7 @@ function Login({ api, error }: { api: Api; error: string | null }) {
             </button>
           )}
         </div>
+        <p className="fineprint">You'll only ever see your own orders. {gReady ? '' : 'If Google says “continue to …supabase.co”, that’s MART’s order database, so it’s safe. '}<a href="./about/">About</a> · <a href="./privacy/">Privacy</a></p>
       </div>
       <Showcase />
       <div className="ticker" aria-hidden="true">
