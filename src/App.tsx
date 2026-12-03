@@ -206,16 +206,19 @@ function Login({ api, error }: { api: Api; error: string | null }) {
           </p>
         )}
         {err && <p className="error" role="alert">{err}</p>}
-        {useGis && <div ref={gbox} className="gis-btn" aria-busy={busy || undefined} />}
-        {gReady ? (
-          <button type="button" className="link small" disabled={busy} onClick={() => void redirectSignIn()}>Button not working? Sign in another way</button>
-        ) : (
-          <button type="button" className="btn primary big" disabled={busy} onClick={() => void redirectSignIn()}>
-            <GoogleG /> {busy ? 'Opening Google…' : 'Sign in with Google'}
-          </button>
-        )}
-        <p className="fineprint">Use your @mdi.ac.in account. You'll only ever see your own orders.</p>
-        <p className="fineprint">{gReady ? '' : 'If Google says “continue to …supabase.co”, that’s MART’s order database, so it’s safe. '}<a href="./about/">About</a> · <a href="./privacy/">Privacy</a></p>
+        <p className="fineprint">You'll only ever see your own orders. {gReady ? '' : 'If Google says “continue to …supabase.co”, that’s MART’s order database, so it’s safe. '}<a href="./about/">About</a> · <a href="./privacy/">Privacy</a></p>
+        {/* sign-in lives in a bar pinned to the bottom on phones (like Add to bag), inline on laptops */}
+        <div className="login-dock">
+          <p className="dock-label">Sign in with your <b>@mdi.ac.in</b> account to order</p>
+          {useGis && <div ref={gbox} className="gis-btn" aria-busy={busy || undefined} />}
+          {gReady ? (
+            <button type="button" className="link small" disabled={busy} onClick={() => void redirectSignIn()}>Button not working? Sign in another way</button>
+          ) : (
+            <button type="button" className="btn primary big" disabled={busy} onClick={() => void redirectSignIn()}>
+              <GoogleG /> {busy ? 'Opening Google…' : 'Sign in with Google'}
+            </button>
+          )}
+        </div>
       </div>
       <Showcase />
       <div className="ticker" aria-hidden="true">

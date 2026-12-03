@@ -216,7 +216,7 @@ h2.cz-h { margin: 0 0 14px; }
 .login-copy, .done-copy { min-width: 0; text-align: left; justify-items: start; }
 .done-copy .kv { width: 100%; }
 @media (min-width: 900px) {
-  .login-word { font-size: clamp(56px, 6.6vw, 120px); }
+  .login-word { font-size: clamp(52px, 5.4vw, 104px); }
   .login-copy, .done-copy { padding-left: clamp(0px, 4vw, 64px); }
 }
 /* Google's own sign-in button: an iframe Google draws; just give it room and keep it left-aligned */
@@ -226,11 +226,34 @@ h2.cz-h { margin: 0 0 14px; }
 
 /* sign-in polish */
 /* Google's button is an iframe; with the page in dark mode Chrome paints its backdrop white. */
-.gis-btn { color-scheme: light; background: transparent; border-radius: 999px; overflow: hidden; width: fit-content; }
+.gis-btn { color-scheme: light; background: transparent; width: 100%; max-width: 400px; display: flex; justify-content: center; }
 .gis-btn iframe { color-scheme: light; }
 /* "mandevian" must fit a 360px phone, skew included */
-.login-word { font-size: clamp(40px, 12.5vw, 150px); max-width: 100%; }
+@media (max-width: 899px) { .login-word { font-size: clamp(40px, 12.5vw, 150px); max-width: 100%; } }
 /* the fallback and the small print stay quiet */
 .login .link.small { font-size: 13px; color: var(--muted); text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
 .login .fineprint { font-size: 13px; color: var(--muted); margin: 0; }
 .login .fineprint a { color: var(--muted); }
+
+/* sign-in dock: pinned to the bottom of the phone screen, inline on laptops */
+.login-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; justify-items: center; gap: 10px;
+  padding: 28px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--paper) 32%); }
+.login-dock .dock-label { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+.login-dock .dock-label b { color: var(--ink); font-weight: 600; }
+.login-dock .btn.big { width: min(100%, 400px); justify-content: center; }
+.login-dock .link.small { justify-self: center; }
+.app .login { padding-bottom: 190px; }
+@media (min-width: 900px) {
+  .login-dock { position: static; justify-items: start; padding: 4px 0 0; background: none; }
+  .login-dock .dock-label { text-align: left; }
+  .login-dock .link.small { justify-self: start; }
+  .login-dock .btn.big { width: auto; }
+  .gis-btn { justify-content: flex-start; }
+  .app .login { padding-bottom: 64px; }
+}
+@media (min-width: 900px) {
+  /* text left, garment right, the ticker as a band underneath */
+  .app .login > .login-copy, .app .closed > .login-copy { grid-column: 1; grid-row: 1; }
+  .app .login > .show, .app .closed > .show { grid-column: 2; grid-row: 1; }
+  .app .login > .ticker { grid-column: 1 / -1; grid-row: 2; }
+}
