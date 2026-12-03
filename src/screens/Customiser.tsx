@@ -133,6 +133,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
         <div className="cz-tabs" role="tablist" aria-label="Customise">
           {TABS.map((t) => (
             <button key={t} type="button" role="tab" id={`tab-${t}`} aria-controls={`pane-${t}`} aria-selected={tab === t} className={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? 'bad' : ''}
+              aria-invalid={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? true : undefined}
               onClick={() => { setTab(t); if (t === 'Name' || t === 'Batch') setView('back') }}>{t}</button>
           ))}
         </div>

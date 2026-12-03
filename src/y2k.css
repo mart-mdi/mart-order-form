@@ -275,3 +275,18 @@ h2.cz-h { margin: 0 0 14px; }
   .app .hero { font-size: 22px; }
   .login .lede { font-size: 14px; }
 }
+
+/* UI UX Pro Max pass, whole site: touch targets on touch screens (44px). Mouse users keep the
+   compact sizes (all above the 24px web minimum). Small text controls keep their look and get an
+   invisible hit area; chunky controls just get a 44px minimum height. */
+@media (pointer: coarse) {
+  .link, .pill, .bag-btn, .icon-btn, .topbar .tabs a, .topbar .wordmark { position: relative; }
+  /* ::before: the top-bar links already use ::after for the current-page underline */
+  .link::before, .pill::before, .bag-btn::before, .icon-btn::before, .topbar .tabs a::before, .topbar .wordmark::before {
+    content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
+  .cz-tabs button, .opts .opt span, .switch, .btn, .co .copy { min-height: 44px; }
+  .opts .opt span { display: inline-flex; align-items: center; justify-content: center; }
+  .switch { display: inline-flex; align-items: center; }
+}
+/* a tab with a problem says so in more than colour */
+.cz-tabs button.bad::after { content: ' !'; color: var(--bad); font-weight: 800; }
