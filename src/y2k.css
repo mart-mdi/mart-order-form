@@ -223,3 +223,14 @@ h2.cz-h { margin: 0 0 14px; }
 .gis-btn { min-height: 44px; width: min(100%, 400px); }
 .gis-btn:empty { display: none; }
 .login .link.small { justify-self: start; }
+
+/* sign-in polish */
+/* Google's button is an iframe; with the page in dark mode Chrome paints its backdrop white. */
+.gis-btn { color-scheme: light; background: transparent; border-radius: 999px; overflow: hidden; width: fit-content; }
+.gis-btn iframe { color-scheme: light; }
+/* "mandevian" must fit a 360px phone, skew included */
+.login-word { font-size: clamp(40px, 12.5vw, 150px); max-width: 100%; }
+/* the fallback and the small print stay quiet */
+.login .link.small { font-size: 13px; color: var(--muted); text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+.login .fineprint { font-size: 13px; color: var(--muted); margin: 0; }
+.login .fineprint a { color: var(--muted); }
