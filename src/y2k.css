@@ -255,3 +255,23 @@ h2.cz-h { margin: 0 0 14px; }
   .app .login > .show, .app .closed > .show { grid-column: 2; grid-row: 1; }
   .app .login > .ticker { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* UI UX Pro Max pre-delivery fixes (sign-in) */
+/* touch targets: same look, 44px tap area */
+.login-dock .link.small { min-height: 44px; display: inline-flex; align-items: center; }
+.login .fineprint a { display: inline-block; padding: 12px 4px; margin: -12px -4px; }
+.dock-status { margin: 0; font-size: 13px; color: var(--ink); }
+.login-dock .error { margin: 0; }
+/* moving decoration pauses when pointed at or focused (reduced motion already stops it) */
+.ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused; }
+/* phone in landscape: text and sign-in left, garment right, so the button stays on screen */
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
+  .app .login { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); align-items: center; column-gap: 16px; }
+  .app .login > .login-copy { grid-column: 1; grid-row: 1; }
+  .app .login > .show { grid-column: 2; grid-row: 1; height: min(70svh, 300px); order: 0; }
+  .app .login > .ticker { grid-column: 1 / -1; grid-row: 2; }
+  .login .show .gspin { width: min(28vw, 55svh, 260px); }
+  .login-word { font-size: clamp(32px, 6vw, 56px) !important; }
+  .app .hero { font-size: 22px; }
+  .login .lede { font-size: 14px; }
+}

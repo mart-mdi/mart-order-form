@@ -205,10 +205,11 @@ function Login({ api, error }: { api: Api; error: string | null }) {
             You opened this inside another app, and Google blocks sign-in there. Tap ⋮ and choose <b>Open in Chrome</b> (or Safari).
           </p>
         )}
-        {err && <p className="error" role="alert">{err}</p>}
         {/* sign-in sits right under the pitch, inside the first screen on phones */}
         <div className="login-dock">
           <p className="dock-label">Sign in with your <b>@mdi.ac.in</b> account to order</p>
+          {err && <p className="error" role="alert">{err}</p>}
+          {busy && gReady && <p className="dock-status" role="status">Signing you in…</p>}
           {useGis && <div ref={gbox} className="gis-btn" aria-busy={busy || undefined} />}
           {gReady ? (
             <button type="button" className="link small" disabled={busy} onClick={() => void redirectSignIn()}>Button not working? Sign in another way</button>
