@@ -221,7 +221,6 @@ h2.cz-h { margin: 0 0 14px; }
 }
 /* Google's own sign-in button: an iframe Google draws; just give it room and keep it left-aligned */
 .gis-btn { min-height: 44px; width: min(100%, 400px); }
-.gis-btn:empty { display: none; }
 .login .link.small { justify-self: start; }
 
 /* sign-in polish */
@@ -235,25 +234,44 @@ h2.cz-h { margin: 0 0 14px; }
 .login .fineprint { font-size: 13px; color: var(--muted); margin: 0; }
 .login .fineprint a { color: var(--muted); }
 
-/* sign-in dock: pinned to the bottom of the phone screen, inline on laptops */
-.login-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; justify-items: center; gap: 10px;
-  padding: 28px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--paper) 32%); }
-.login-dock .dock-label { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+/* sign-in block: flows right under the pitch (no fixed bar: it fought the ticker and Chrome's own bars) */
+.login-dock { display: grid; justify-items: stretch; gap: 10px; margin-top: 4px; }
+.login-dock .dock-label { margin: 0; font-size: 13px; color: var(--muted); }
 .login-dock .dock-label b { color: var(--ink); font-weight: 600; }
 .login-dock .btn.big { width: min(100%, 400px); justify-content: center; }
-.login-dock .link.small { justify-self: center; }
-.app .login { padding-bottom: 190px; }
-@media (min-width: 900px) {
-  .login-dock { position: static; justify-items: start; padding: 4px 0 0; background: none; }
-  .login-dock .dock-label { text-align: left; }
-  .login-dock .link.small { justify-self: start; }
-  .login-dock .btn.big { width: auto; }
-  .gis-btn { justify-content: flex-start; }
-  .app .login { padding-bottom: 64px; }
+.login-dock .link.small { justify-self: start; }
+.gis-btn { justify-content: flex-start; }
+@media (max-width: 899px) {
+  /* one screen on a phone: a shorter garment so the button sits above the fold */
+  .login .show { height: min(36svh, 300px); }
+  .login .show .gspin { width: min(52vw, 30svh, 300px); }
+  .app .login { padding-bottom: 0; gap: 6px; }
+  .login .lede { font-size: 15px; margin: 0; }
+  .login .ticker { margin-top: 20px; }
 }
 @media (min-width: 900px) {
   /* text left, garment right, the ticker as a band underneath */
   .app .login > .login-copy, .app .closed > .login-copy { grid-column: 1; grid-row: 1; }
   .app .login > .show, .app .closed > .show { grid-column: 2; grid-row: 1; }
   .app .login > .ticker { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* UI UX Pro Max pre-delivery fixes (sign-in) */
+/* touch targets: same look, 44px tap area */
+.login-dock .link.small { min-height: 44px; display: inline-flex; align-items: center; }
+.login .fineprint a { display: inline-block; padding: 12px 4px; margin: -12px -4px; }
+.dock-status { margin: 0; font-size: 13px; color: var(--ink); }
+.login-dock .error { margin: 0; }
+/* moving decoration pauses when pointed at or focused (reduced motion already stops it) */
+.ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused; }
+/* phone in landscape: text and sign-in left, garment right, so the button stays on screen */
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
+  .app .login { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); align-items: center; column-gap: 16px; }
+  .app .login > .login-copy { grid-column: 1; grid-row: 1; }
+  .app .login > .show { grid-column: 2; grid-row: 1; height: min(70svh, 300px); order: 0; }
+  .app .login > .ticker { grid-column: 1 / -1; grid-row: 2; }
+  .login .show .gspin { width: min(28vw, 55svh, 260px); }
+  .login-word { font-size: clamp(32px, 6vw, 56px) !important; }
+  .app .hero { font-size: 22px; }
+  .login .lede { font-size: 14px; }
 }
