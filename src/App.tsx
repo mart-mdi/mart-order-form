@@ -191,6 +191,7 @@ function Login({ api, error }: { api: Api; error: string | null }) {
           <GoogleG /> {busy ? 'Opening Google…' : 'Sign in with Google'}
         </button>
         <p className="fineprint">Use your @mdi.ac.in account. You'll only ever see your own orders.</p>
+        <p className="fineprint">Google will say “continue to …supabase.co”. That's the database MART's orders are kept in, so it's safe to continue. <a href="./about/">About MART Orders</a> · <a href="./privacy/">Privacy</a></p>
       </div>
       <Showcase />
       <div className="ticker" aria-hidden="true">
