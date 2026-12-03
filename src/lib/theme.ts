@@ -50,7 +50,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     word: 'mandevian',
     heroLines: ['Hood', 'up,', 'batch.'],
     lede: 'MART winter hoodies for MDI Gurgaon. Pick the colour and size, put your name on the back, pay by UPI. Two minutes, then stay warm.',
-    ticker: ['Winter hoodies', 'Fleece inside', 'Your name on the back', 'Batch on the back', 'Collect from MART'],
+    ticker: ['Winter hoodies', 'Fleece inside', 'Your name on the back', 'Your batch on the front', 'Collect from MART'],
     detailsHead: 'Who’s it keeping warm?',
     itemsHead: 'Pick your hoodie.',
     sizeHelp: 'Hoodies are a relaxed fit. Take your usual size, or one up if you wear layers underneath.',

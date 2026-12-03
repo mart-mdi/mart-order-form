@@ -65,7 +65,8 @@ stickers and garments. Motion: marquee/ticker loops, the headline stretch-in, th
 Polo: the 3D model (2D fallback). Hoodie: the **real product photos** (`src/assets/hoodies/`,
 `src/lib/hoodiePhotos.ts`), cut from the 2026-12 design sheets with the background removed, on the
 same two-sided turning card (drag, arrows, Front/Back). Four colours: Black (lavender print),
-Sage Green (cream print), Plum (peach print), Navy Blue (the quarter-zip: embroidered MDI GURGAON and
-1972, plain back). "YOUR TEXT" was taken off the back; the student's name prints in its place, in the
+Sage Green (cream print), Plum (peach print), Navy (the quarter-zip: embroidered MDI GURGAON and
+1972, plain back). The front's "Batch of 20XX" follows the batch picked: PG'24 → 2026, PG'25 → 2027,
+PG'26 → 2028 (the '7' of the photo swapped for a matching '6' / '8'; other years show the photo's 2027). "YOUR TEXT" was taken off the back; the student's name prints in its place, in the
 same bold sans and ink. Product colours are matched by name (black / green, sage / navy, blue /
 plum, purple, wine); any other colour falls back to the 2D drawing.

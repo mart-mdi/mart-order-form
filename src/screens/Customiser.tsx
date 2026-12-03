@@ -98,6 +98,8 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   }
 
   const printName = wip.no_name ? '' : wip.name.trim()
+  // the hoodie prints "Batch of 20XX" on the front, so picking a batch turns it round to show that
+  const batchSide: ShirtView = theme.garment === 'hoodie' && hoodiePhoto(product?.colour ?? '')?.years ? 'front' : 'back'
   const sw = swatch(product?.colour ?? '')
   const shirtBase = (theme.garment === 'hoodie' && hoodiePhoto(product?.colour ?? '')?.fabric) || sw.base
   const total = linesTotal(form, bag)
@@ -136,7 +138,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           {TABS.map((t) => (
             <button key={t} type="button" role="tab" id={`tab-${t}`} aria-controls={`pane-${t}`} aria-selected={tab === t} className={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? 'bad' : ''}
               aria-invalid={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? true : undefined}
-              onClick={() => { setTab(t); if (t === 'Name' || t === 'Batch') setView('back') }}>{t}</button>
+              onClick={() => { setTab(t); if (t === 'Name') setView('back'); if (t === 'Batch') setView(batchSide) }}>{t}</button>
           ))}
         </div>
 
@@ -198,8 +200,8 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
         </section>
 
         <section className="cz-sec" id="pane-Batch" role="tabpanel" aria-labelledby="tab-Batch" data-on={tab === 'Batch'}>
-          <Choice legend={<span className="cz-h">Batch on the back</span>} variant="chips" options={round.print_batches} value={wip.batch} error={errs.batch}
-            onChange={(b) => { edit((l) => ({ ...l, batch: b })); setView('back') }} />
+          <Choice legend={<span className="cz-h">Batch</span>} variant="chips" options={round.print_batches} value={wip.batch} error={errs.batch}
+            onChange={(b) => { edit((l) => ({ ...l, batch: b })); setView(batchSide) }} />
         </section>
 
         <div className="cz-cta">

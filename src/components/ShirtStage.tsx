@@ -3,7 +3,7 @@
 // front/back flip. Hoodie rounds: the real product photos (lib/hoodiePhotos.ts), the 2D drawing for colours without one.
 import { lazy, Suspense, useState } from 'react'
 import { hoodieInk, swatch } from '../lib/colours'
-import { hoodiePhoto } from '../lib/hoodiePhotos'
+import { hoodieFront, hoodiePhoto } from '../lib/hoodiePhotos'
 import type { Garment as GarmentKind } from '../lib/theme'
 
 const Shirt3D = lazy(() => import('./Shirt3D'))
@@ -108,14 +108,15 @@ const HOODIE =
 
 /**
  * The real hoodie: the product photo, with the student's name printed where the design sheet had
- * "YOUR TEXT" (same place, size and ink). Colours without a photo fall back to the drawing below.
+ * "YOUR TEXT" (same place, size and ink), and the front says "Batch of" the year their batch graduates.
+ * Colours without a photo fall back to the drawing below.
  */
-function HoodiePhotoArt({ side, colour, printName }: ArtProps) {
+function HoodiePhotoArt({ side, colour, printName, printBatch }: ArtProps) {
   const ph = hoodiePhoto(colour)!
   const at = ph.name
   return (
     <span className="hoodie-photo" role="img" aria-label={`${colour} hoodie, ${side}`}>
-      <img src={side === 'front' ? ph.front : ph.back} alt="" draggable={false} decoding="async" />
+      <img src={side === 'front' ? hoodieFront(ph, printBatch) : ph.back} alt="" draggable={false} decoding="async" />
       {side === 'back' && at && printName && (
         <span className="hp-name" aria-hidden="true"
           style={{ left: `${at.x}%`, top: `${at.y}%`, fontSize: `${(at.h / 0.72).toFixed(2)}cqh`, color: ph.ink }}>
