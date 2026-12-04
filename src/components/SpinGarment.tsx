@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Garment as GarmentKind } from '../lib/theme'
 import { Garment, type ShirtView } from './ShirtStage'
 
@@ -14,7 +14,46 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
  * - On a mouse, it leans toward the pointer. `spin` going up does a victory turn (Add to bag).
  * Everything runs on one requestAnimationFrame loop writing a transform: no React re-renders.
  */
-export default function SpinGarment({ garment, colour, printName, printBatch, view = 'back', onView, spin = 0, label, auto = false }: {
+type Props = {
+  garment: GarmentKind; colour: string; printName: string; printBatch: string
+  view?: ShirtView; onView?(v: ShirtView): void; spin?: number; label: string
+  /** keeps turning slowly by itself (sign-in, confirmation) */
+  auto?: boolean
+}
+
+/** the 3D hoodie exists for the colours that were photographed; anything else keeps the drawn card */
+const hoodie3dColour = (c: string) => (/black/i.test(c) ? 'black' : /sage/i.test(c) ? 'sage' : null)
+
+export default function SpinGarment(p: Props) {
+  const c3 = p.garment === 'hoodie' ? hoodie3dColour(p.colour) : null
+  return c3 ? <Hoodie3D {...p} c3={c3} /> : <CardSpin {...p} />
+}
+
+/** the photo-built 3D hoodie (public/hoodie3d), in a frame; the form tells it colour, name and side */
+function Hoodie3D({ c3, printName, view = 'back', label, auto = false }: Props & { c3: 'black' | 'sage' }) {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [src] = useState(() => `${import.meta.env.BASE_URL}hoodie3d/index.html?embed=1&c=${c3}`)
+  const ready = useRef(false)
+  const state = { colour: c3, name: printName, view: auto ? 'spin' : view }
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const send = () => { if (ready.current) frame.current?.contentWindow?.postMessage(stateRef.current, window.location.origin) }
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.hoodieReady) { ready.current = true; send() }
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [])
+  useEffect(send, [c3, printName, view, auto])
+  return (
+    <div className="gspin g3d" role="img" aria-label={label}>
+      <iframe ref={frame} src={src} title={label || '3D hoodie'} tabIndex={-1} />
+    </div>
+  )
+}
+
+function CardSpin({ garment, colour, printName, printBatch, view = 'back', onView, spin = 0, label, auto = false }: {
   garment: GarmentKind; colour: string; printName: string; printBatch: string
   view?: ShirtView; onView?(v: ShirtView): void; spin?: number; label: string
   /** keeps turning slowly by itself (sign-in, confirmation) */

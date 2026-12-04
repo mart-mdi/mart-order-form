@@ -14,7 +14,7 @@ export function cspFor(supabaseUrl: string | undefined): string {
   return [
     "default-src 'self'",
     "script-src 'self' https://accounts.google.com/gsi/client",
-    'frame-src https://accounts.google.com/gsi/',
+    "frame-src 'self' https://accounts.google.com/gsi/",
     // React sets inline style attributes (swatch colours, sizes)
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
     "font-src 'self' https://fonts.gstatic.com",

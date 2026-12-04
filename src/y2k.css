@@ -290,3 +290,7 @@ h2.cz-h { margin: 0 0 14px; }
 }
 /* a tab with a problem says so in more than colour */
 .cz-tabs button.bad::after { content: ' !'; color: var(--bad); font-weight: 800; }
+
+/* the 3D hoodie: a frame drawn by three.js; it handles its own dragging */
+.gspin.g3d { cursor: default; perspective: none; }
+.gspin.g3d iframe { position: absolute; inset: -8% -10%; width: 120%; height: 116%; border: 0; background: transparent; color-scheme: normal; }
