@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed')</script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MART Hoodie 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #18171d; --muted: #55545e; --line: rgba(24,23,29,.14); --on: #18171d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; color: var(--ink); font: 15px/1.4 Archivo, system-ui, sans-serif;
+    background: radial-gradient(75% 60% at 50% 40%, #f4f4f6 0%, #dedee3 62%, #cfcfd6 100%); overflow: hidden; }
+  #stage { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+  #stage:active { cursor: grabbing; }
+  h1 { position: fixed; top: 14px; left: 16px; margin: 0; font: 800 16px Archivo, sans-serif; }
+  .hint { position: fixed; top: 16px; right: 16px; margin: 0; color: var(--muted); font-size: 12px; }
+  .loading { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); font-weight: 600; }
+  .ui { position: fixed; left: 12px; right: 12px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .group { display: flex; gap: 4px; background: rgba(255,255,255,.72); border: 1px solid var(--line); border-radius: 999px; padding: 4px; backdrop-filter: blur(10px); }
+  button { min-height: 40px; padding: 0 15px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: 600 14px Archivo, sans-serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--on); color: #fff; }
+  .sw { width: 16px; height: 16px; border-radius: 50%; display: inline-block; vertical-align: -3px; margin-right: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+  input { min-height: 48px; width: 180px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.72); color: var(--ink); padding: 0 18px; font: 700 14px Archivo, sans-serif; text-transform: uppercase; }
+  .sr { position: absolute; left: -9999px; }
+  .loading[hidden] { display: none; }
+  /* inside the order form: the form has its own controls and backdrop */
+  .embed, .embed body { background: transparent; }
+  .embed h1, .embed .hint, .embed .ui, .embed .loading { display: none; }
+</style>
+</head>
+<body>
+<h1>MART hoodie</h1>
+<p class="hint">Drag to turn</p>
+<div id="stage" aria-label="3D view of the MART hoodie" role="img"></div>
+<p class="loading" id="loading">Loading the hoodie…</p>
+<div class="ui">
+  <div class="group" role="group" aria-label="Colour">
+    <button type="button" data-colour="black" aria-pressed="true"><span class="sw" style="background:#1b1b1b"></span>Black</button>
+    <button type="button" data-colour="sage" aria-pressed="false"><span class="sw" style="background:#7e8677"></span>Sage</button>
+  </div>
+  <div class="group" role="group" aria-label="View">
+    <button type="button" data-view="front">Front</button>
+    <button type="button" data-view="back">Back</button>
+    <button type="button" data-view="spin" aria-pressed="true">Spin</button>
+  </div>
+  <label><span class="sr">Name on the back</span><input id="name" maxlength="12" placeholder="YOUR NAME" autocomplete="off"></label>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./three/three.module.js",
+  "three/addons/controls/OrbitControls.js": "./three/OrbitControls.js"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+
+// The garment is the real product photo. Each side (front, back) is a dense surface pushed out by a
+// depth map built from its silhouette and fold shading (prep.py), so it keeps every fold and print.
+const INK = { black: '#978dbd', sage: '#d9d8c7' }   // sampled from the photos' own prints
+// sizes and depths come from stitch.py (meta: px = world units per pixel, z = depth * zscale - zoff)
+const HEIGHT = 1.6
+const qs = new URLSearchParams(location.search), EMBED = qs.has('embed')
+const V = '24'  // asset version: bump when prep.py output changes
+
+const meta = await (await fetch('s_meta.json?v=' + V)).json()
+const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src + '?v=' + V })
+
+const stage = document.getElementById('stage')
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.setSize(innerWidth, innerHeight)
+renderer.outputColorSpace = THREE.SRGBColorSpace
+stage.appendChild(renderer.domElement)
+
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.1, 50)
+// fit the hoodie (about 1.45 wide x 1.7 tall with its shadow) to whichever screen side is tighter,
+// leaving room for the controls at the bottom
+const fit = () => {
+  const v = THREE.MathUtils.degToRad(camera.fov) / 2
+  const hTan = Math.tan(v) * (innerWidth / innerHeight)
+  const byH = (1.7 / 2) / Math.tan(v) / (EMBED ? 0.94 : 0.78), byW = (1.45 / 2) / hTan / 0.92
+  const d = Math.max(byH, byW)
+  const lift = EMBED ? 0 : innerWidth < 700 ? 0.12 : 0.06  // camera aims a bit low so the garment sits above the buttons
+  camera.position.set(Math.sin(angle()) * d, 0.05 - lift, Math.cos(angle()) * d)
+  if (controls) controls.target.set(0, 0.02 - lift, 0)
+}
+let controls
+const angle = () => (controls ? Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z) : 0)
+fit()
+controls = new OrbitControls(camera, renderer.domElement)
+fit()
+if (EMBED) renderer.domElement.style.touchAction = 'pan-y'  // in the form, an up/down swipe still scrolls the page
+controls.enableDamping = true
+controls.enablePan = false
+controls.enableZoom = false
+controls.minPolarAngle = controls.maxPolarAngle = Math.PI / 2 - 0.02  // turn left/right only, like a turntable
+controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches
+controls.autoRotateSpeed = 2.2
+
+// light only adds a little shading as it turns; the photo already carries the studio lighting
+scene.add(new THREE.AmbientLight(0xffffff, 0.35))
+const key = new THREE.DirectionalLight(0xffffff, 0.55); key.position.set(1.5, 1, 3); scene.add(key)
+
+// contact shadow under the hem
+const sh = document.createElement('canvas'); sh.width = sh.height = 128
+const sg = sh.getContext('2d'); const gr = sg.createRadialGradient(64, 64, 4, 64, 64, 64)
+gr.addColorStop(0, 'rgba(0,0,0,.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128)
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.55), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false }))
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = -HEIGHT / 2 - 0.04
+scene.add(shadow)
+
+const hoodie = new THREE.Group()
+scene.add(hoodie)
+
+// a side of the garment: photo + depth -> displaced surface
+function sideMesh(img, depthImg, m, isBack) {
+  // each half wraps round its own edge to the middle of the side, where it meets the other half
+  const g = new THREE.PlaneGeometry(m.w * m.px, m.h * m.px, 320, Math.round(320 * m.h / m.w))
+  const dc = document.createElement('canvas'); dc.width = depthImg.width; dc.height = depthImg.height
+  const dctx = dc.getContext('2d'); dctx.drawImage(depthImg, 0, 0)
+  const d = dctx.getImageData(0, 0, dc.width, dc.height).data
+  const pos = g.attributes.position, uv = g.attributes.uv
+  for (let i = 0; i < pos.count; i++) {
+    const x = Math.min(dc.width - 1, Math.round(uv.getX(i) * (dc.width - 1)))
+    const y = Math.min(dc.height - 1, Math.round((1 - uv.getY(i)) * (dc.height - 1)))
+    const k = (y * dc.width + x) * 4
+    pos.setZ(i, ((d[k] * 256 + d[k + 1]) / 65535) * m.zscale - m.zoff)  // 16-bit depth: red = high byte, green = low
+  }
+  // The photos show the hood down: on the back its tip lies just above the print. Only the part above the
+  // shoulder line (17% down the photo) is the bunched hood behind the neck; the flat photo has it standing
+  // straight up, so lean it back and let it droop a little, keeping its full size. Same move for both halves
+  // in world space, so the shared edge stays joined.
+  const Hm = m.h * m.px, ys = Hm * (0.5 - 0.17), top = Hm * (0.5 - 0.015), span = top - ys
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i)
+    if (y <= ys) continue
+    const u = Math.min(1, (y - ys) / span)
+    const wz = isBack ? -pos.getZ(i) : pos.getZ(i)
+    // a hood is a soft bag: give it some depth, and round its crown (from the side the photo's flat top edge
+    // would read as a ridge or a beak): the further a point sits from the middle, the more it drops near the top
+    const puff = 1 + 0.5 * u * u * (3 - 2 * u)
+    const rel = Math.min(1, Math.abs(wz) * puff / 0.3)
+    pos.setY(i, ys + (y - ys) * (1 - 0.08 * u) - 0.55 * span * u * u * rel * rel)
+    const z = wz * puff - 0.1 * span * u * u
+    pos.setZ(i, isBack ? -z : z)
+  }
+  g.computeVertexNormals()
+  const tex = new THREE.CanvasTexture(img)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 1, metalness: 0, alphaTest: 0.5, side: THREE.DoubleSide })
+  const mesh = new THREE.Mesh(g, mat)
+  if (isBack) mesh.rotation.y = Math.PI
+  return mesh
+}
+
+// the back photo with the student's name printed where the mockup said YOUR TEXT
+function backCanvas(img, m, colour, name) {
+  const c = document.createElement('canvas'); c.width = img.width * 2; c.height = img.height * 2
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height)
+  if (name) {
+    const n = m.name, px = n.h * c.height * 0.8
+    g.font = `800 ${px}px Archivo, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'
+    let size = px
+    while (g.measureText(name).width > n.maxw * c.width && size > 8) { size -= 1; g.font = `800 ${size}px Archivo, sans-serif` }
+    g.fillStyle = INK[colour]; g.globalAlpha = 0.95
+    g.fillText(name, n.x * c.width, n.y * c.height)
+  }
+  return c
+}
+
+// sleeve sparkles: decals on the curved side of the sleeve, where the turned-sideways photo shows them.
+// The side's cross-section is a quarter-ellipse each way from its middle (half-depth sideT, inset sideK).
+function sparkleTexture(ink) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 400
+  const g = c.getContext('2d'); g.fillStyle = ink
+  // four points, the vertical ones longer, sides curved in hard (as on the sleeve in the product photo)
+  const cx = 128, cy = 200, P = [[0, -196], [122, 0], [0, 196], [-122, 0]]
+  g.beginPath(); g.moveTo(cx + P[0][0], cy + P[0][1])
+  for (let i = 0; i < 4; i++) {
+    const [nx, ny] = P[(i + 1) % 4]
+    g.quadraticCurveTo(cx + Math.sign(P[i][0] + nx) * 14, cy + Math.sign(P[i][1] + ny) * 14, cx + nx, cy + ny)
+  }
+  g.fill()
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  return t
+}
+function sparkles(m) {
+  const group = new THREE.Group(), tex = sparkleTexture(m.ink)
+  const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 1, transparent: true, alphaTest: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })
+  // layout from the sideways product photo: the two big sparkles sit in one straight vertical line down the
+  // middle of the sleeve, same size, tips nearly touching (a gap of 12% of a sparkle's height); the small one
+  // (21% of the size) sits towards the back, level with where the two tips meet. H = a big sparkle's height,
+  // 23% of the hoodie's height in the photo.
+  const top = m.stars[0].y + m.stars[0].h / 2, bottom = m.stars[m.stars.length - 1].y - m.stars[m.stars.length - 1].h / 2
+  const T = m.sideT, cy = (top + bottom) / 2
+  const H = Math.min(0.23 * HEIGHT, (0.97 * T) / 0.385)
+  const step = H * 0.562                                  // centre to centre is H + the gap, halved
+  const place = [
+    { y: cy + step, z: 0, h: H },                         // upper big
+    { y: cy - step, z: 0, h: H },                         // lower big, directly below
+    { y: cy, z: -0.2 * H, h: 0.21 * H },                  // small, towards the back
+  ]
+  for (const s of place) {
+    s.x = m.stars[0].x
+    const h = s.h, w = h * 0.77, cols = 24, rows = 32
+    const pos = [], uv = [], idx = []
+    // the side's middle at any height, from the outline (rows without garment use the nearest one)
+    const midX = (y) => {
+      let r = Math.round(m.h / 2 - y / m.px)
+      r = Math.max(0, Math.min(m.h - 1, r))
+      for (let k = 0; k < 40; k++) { const v = m.sideX[r + k] ?? m.sideX[r - k]; if (v != null) return v }
+      return s.x
+    }
+    for (let j = 0; j <= rows; j++) {
+      const y = s.y + (j / rows - 0.5) * h, mx = midX(y)
+      for (let i = 0; i <= cols; i++) {
+        const z = s.z + (i / cols - 0.5) * w
+        const r = Math.min(0.999, Math.abs(z) / m.sideT)
+        const x = mx + m.sideK * (1 - Math.sqrt(1 - r * r)) - 0.013   // follows the side's curve, above where the two halves overlap at the seam
+        pos.push(x, y, z); uv.push(i / cols, j / rows)
+      }
+    }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const a = j * (cols + 1) + i, b = a + cols + 1
+      idx.push(a, a + 1, b, b, a + 1, b + 1)  // faces outward (-x)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+    g.setIndex(idx); g.computeVertexNormals()
+    group.add(new THREE.Mesh(g, mat))
+  }
+  return group
+}
+
+const assets = {}
+async function load(colour) {
+  if (assets[colour]) return assets[colour]
+  const [front, back, df, db] = await Promise.all(['s_tex_%_front.png', 's_tex_%_back.png', 's_depth_%_front.png', 's_depth_%_back.png'].map((f) => loadImg(f.replace('%', colour))))
+  assets[colour] = { front, back, df, db }
+  return assets[colour]
+}
+
+let colour = qs.get('c') === 'sage' ? 'sage' : 'black', name = '', current = null, building = 0
+async function build() {
+  const ticket = ++building
+  const a = await load(colour)
+  if (ticket !== building) return  // a newer colour was picked while this one loaded
+  const m = meta[colour]
+  const front = sideMesh(a.front, a.df, m, false)
+  const back = sideMesh(backCanvas(a.back, m, colour, name), a.db, m, true)
+  if (current) { hoodie.remove(current); current.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map.dispose(); o.material.dispose() } }) }
+  current = new THREE.Group(); current.add(front, back, sparkles(m)); hoodie.add(current)
+  document.getElementById('loading').hidden = true
+}
+async function renameBack() {
+  if (!current) return
+  const a = await load(colour), mb = meta[colour]
+  const back = current.children[1]
+  back.material.map.dispose()
+  const t = new THREE.CanvasTexture(backCanvas(a.back, mb, colour, name)); t.colorSpace = THREE.SRGBColorSpace
+  back.material.map = t; back.material.emissiveMap = t; back.material.needsUpdate = true
+}
+
+let target = null
+document.querySelectorAll('[data-colour]').forEach((b) => b.addEventListener('click', () => {
+  colour = b.dataset.colour
+  document.querySelectorAll('[data-colour]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  build()
+}))
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+  const v = b.dataset.view
+  document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  controls.autoRotate = v === 'spin'
+  target = v === 'front' ? 0 : v === 'back' ? Math.PI : null
+}))
+document.getElementById('name').addEventListener('input', (e) => {
+  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z .'-]/g, '').slice(0, 12)
+  name = e.target.value.trim()
+  renameBack()
+})
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); fit() })
+
+function tick() {
+  if (target !== null) {
+    const off = camera.position.clone().sub(controls.target)
+    const r = Math.hypot(off.x, off.z), cur = Math.atan2(off.x, off.z)
+    let d = target - cur; d = Math.atan2(Math.sin(d), Math.cos(d))
+    const next = cur + d * 0.12
+    camera.position.x = controls.target.x + Math.sin(next) * r
+    camera.position.z = controls.target.z + Math.cos(next) * r
+    if (Math.abs(d) < 0.002) target = null
+  }
+  controls.update()
+  renderer.render(scene, camera)
+  requestAnimationFrame(tick)
+}
+await document.fonts.load('800 40px Archivo').catch(() => {})
+await build()
+tick()
+window.__ready = true
+// the order form drives it: { colour: 'black'|'sage', name, view: 'front'|'back'|'spin' }
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || typeof e.data !== 'object' || !e.data) return
+  const d = e.data
+  if ((d.colour === 'black' || d.colour === 'sage') && d.colour !== colour) { colour = d.colour; build() }
+  if (typeof d.name === 'string') {
+    const n = d.name.toUpperCase().replace(/[^A-Z .'-]/g, '').slice(0, 12).trim()
+    if (n !== name) { name = n; renameBack() }
+  }
+  if (d.view === 'front' || d.view === 'back') { controls.autoRotate = false; target = d.view === 'front' ? 0 : Math.PI }
+  if (d.view === 'spin') controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches
+})
+if (EMBED) parent.postMessage({ hoodieReady: true }, location.origin)
+window.__turn = (rad) => { controls.autoRotate = false; target = rad }  // for checking angles
+</script>
+</body>
+</html>
