@@ -75,7 +75,6 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.setSize(innerWidth, innerHeight)
 renderer.outputColorSpace = THREE.SRGBColorSpace
-renderer.localClippingEnabled = true  // for the colour wipe
 stage.appendChild(renderer.domElement)
 
 const scene = new THREE.Scene()
@@ -248,12 +247,86 @@ async function load(colour) {
   return assets[colour]
 }
 
-// colour wipe: a horizontal line sweeps hem to hood; below it the new colour, above it the old
-const WIPE_FROM = -HEIGHT / 2 - 0.05, WIPE_TO = HEIGHT / 2 + 0.25, WIPE_MS = 750
+// Colour change, "dye drop": the new colour soaks up the garment from the hem with a ragged, fabric-like
+// edge that glows in the new print colour and throws off a few sparkles, while the hoodie gives a small
+// twist. Both colours are drawn at once; a shader hides each one on its side of the (noisy) edge.
+const DYE_FROM = -HEIGHT / 2 - 0.15, DYE_TO = HEIGHT / 2 + 0.35, DYE_MS = 1100
 let wipe = null
-const clipTo = (g, plane) => g.traverse((o) => { if (o.isMesh) o.material.clippingPlanes = plane ? [plane] : null })
+const NOISE = `
+  float dyeHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float dyeNoise(vec3 x) {
+    vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(dyeHash(i), dyeHash(i + vec3(1,0,0)), f.x), mix(dyeHash(i + vec3(0,1,0)), dyeHash(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(dyeHash(i + vec3(0,0,1)), dyeHash(i + vec3(1,0,1)), f.x), mix(dyeHash(i + vec3(0,1,1)), dyeHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  float dyeEdge(vec3 w) { return w.y + 0.16 * dyeNoise(w * 3.5) + 0.07 * dyeNoise(w * 11.0) - 0.115; }`
+// u: { h, role (1 = new colour, kept below the edge; -1 = old, kept above), glow, on }
+function dye(material, u) {
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.uDyeH = u.h; sh.uniforms.uDyeRole = u.role; sh.uniforms.uDyeGlow = u.glow; sh.uniforms.uDyeOn = u.on
+    sh.vertexShader = 'varying vec3 vDyeW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vDyeW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    sh.fragmentShader = 'varying vec3 vDyeW; uniform float uDyeH, uDyeRole, uDyeOn; uniform vec3 uDyeGlow;' + NOISE + '\n' + sh.fragmentShader
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float dyeD = dyeEdge(vDyeW) - uDyeH;\n if (uDyeOn > 0.5 && dyeD * uDyeRole > 0.0) discard;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n if (uDyeOn > 0.5 && uDyeRole > 0.0) { float g = smoothstep(0.07, 0.0, -dyeD); gl_FragColor.rgb = mix(gl_FragColor.rgb, uDyeGlow, g * 0.85); }')
+  }
+  material.customProgramCacheKey = () => 'dye'
+  material.needsUpdate = true
+}
+// one set of uniforms per garment group, kept on it, so a group can be "new" now and "old" next time
+function dyeGroup(g, role, glow) {
+  const u = g.userData.dye ??= { h: { value: DYE_FROM }, role: { value: role }, glow: { value: new THREE.Color() }, on: { value: 1 } }
+  u.h.value = DYE_FROM; u.role.value = role; u.glow.value.set(glow); u.on.value = 1
+  g.traverse((o) => { if (o.isMesh && !o.material.userData.dyed) { o.material.userData.dyed = true; dye(o.material, u) } })
+  return u
+}
+// sparkles thrown off the dye edge
+const SPARK_N = 90
+const sparkGeo = new THREE.BufferGeometry()
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARK_N * 3), 3))
+const sparkMat = new THREE.PointsMaterial({ size: 0.06, transparent: true, depthWrite: false, opacity: 0 })
+const sparkPts = new THREE.Points(sparkGeo, sparkMat); sparkPts.frustumCulled = false; scene.add(sparkPts)
+const sparkVel = new Float32Array(SPARK_N * 3), sparkBorn = new Float32Array(SPARK_N)
 const drop = (g) => { hoodie.remove(g); g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose() } }) }
-function endWipe() { drop(wipe.old); clipTo(current, null); wipe = null }
+function endWipe() {
+  drop(wipe.old); wipe.uNew.on.value = 0
+  hoodie.rotation.y = 0; hoodie.scale.setScalar(1); sparkMat.opacity = 0
+  wipe = null
+}
+function startWipe(old, next, ink) {
+  const uOld = dyeGroup(old, -1, ink), uNew = dyeGroup(next, 1, ink)
+  sparkMat.map?.dispose(); sparkMat.map = sparkleTexture(ink); sparkMat.needsUpdate = true
+  sparkBorn.fill(-1)
+  wipe = { old, uOld, uNew, t0: performance.now(), last: 0 }
+}
+function stepWipe(now) {
+  const t = Math.min(1, (now - wipe.t0) / DYE_MS)
+  const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+  const h = DYE_FROM + (DYE_TO - DYE_FROM) * e
+  wipe.uOld.h.value = wipe.uNew.h.value = h
+  // the twist: a quarter-ish turn out and back, with a little lift
+  const k = Math.sin(Math.PI * t)
+  hoodie.rotation.y = 0.55 * k * (1 - t * 0.3)
+  hoodie.scale.setScalar(1 + 0.035 * k)
+  // sparkles: born on the edge, drift up and outward, fade
+  const pos = sparkGeo.attributes.position.array
+  for (let i = 0; i < SPARK_N; i++) {
+    if (sparkBorn[i] < 0 && t < 0.85 && Math.random() < 0.09) {
+      sparkBorn[i] = now
+      const side = Math.random() < 0.5 ? 1 : -1
+      pos[i * 3] = (Math.random() - 0.5) * 1.3; pos[i * 3 + 1] = h + 0.05; pos[i * 3 + 2] = side * (0.22 + Math.random() * 0.12)
+      sparkVel[i * 3] = (Math.random() - 0.5) * 0.4; sparkVel[i * 3 + 1] = 0.5 + Math.random() * 0.6; sparkVel[i * 3 + 2] = side * Math.random() * 0.3
+    }
+    if (sparkBorn[i] >= 0) {
+      const dt = (now - (wipe.last || now)) / 1000
+      pos[i * 3] += sparkVel[i * 3] * dt; pos[i * 3 + 1] += sparkVel[i * 3 + 1] * dt; pos[i * 3 + 2] += sparkVel[i * 3 + 2] * dt
+      if (now - sparkBorn[i] > 650) { sparkBorn[i] = -2; pos[i * 3 + 1] = -99 }
+    } else if (sparkBorn[i] === -1) pos[i * 3 + 1] = -99
+  }
+  sparkGeo.attributes.position.needsUpdate = true
+  sparkMat.opacity = t < 0.8 ? 1 : (1 - t) / 0.2
+  wipe.last = now
+  if (t >= 1) endWipe()
+}
 let colour = qs.get('c') === 'sage' ? 'sage' : 'black', name = '', current = null, building = 0
 async function build() {
   const ticket = ++building
@@ -264,12 +337,8 @@ async function build() {
   const back = sideMesh(backCanvas(a.back, m, colour, name), a.db, m, true)
   const next = new THREE.Group(); next.add(front, back, sparkles(m))
   if (wipe) endWipe()
-  if (current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // colour change: the new colour rises up the garment from the hem, like dye, over the old one
-    const pNew = new THREE.Plane(new THREE.Vector3(0, -1, 0), WIPE_FROM), pOld = new THREE.Plane(new THREE.Vector3(0, 1, 0), -WIPE_FROM)
-    clipTo(next, pNew); clipTo(current, pOld)
-    wipe = { old: current, pNew, pOld, t0: performance.now() }
-  } else if (current) drop(current)
+  if (current && !matchMedia('(prefers-reduced-motion: reduce)').matches) startWipe(current, next, m.ink || INK[colour])
+  else if (current) drop(current)
   current = next; hoodie.add(current)
   document.getElementById('loading').hidden = true
 }
@@ -302,12 +371,7 @@ document.getElementById('name').addEventListener('input', (e) => {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); fit() })
 
 function tick() {
-  if (wipe) {
-    const t = Math.min(1, (performance.now() - wipe.t0) / WIPE_MS), e = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2
-    const h = WIPE_FROM + (WIPE_TO - WIPE_FROM) * e
-    wipe.pNew.constant = h; wipe.pOld.constant = -h
-    if (t >= 1) endWipe()
-  }
+  if (wipe) stepWipe(performance.now())
   if (target !== null) {
     const off = camera.position.clone().sub(controls.target)
     const r = Math.hypot(off.x, off.z), cur = Math.atan2(off.x, off.z)
