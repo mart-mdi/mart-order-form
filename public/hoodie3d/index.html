@@ -75,6 +75,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.setSize(innerWidth, innerHeight)
 renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.localClippingEnabled = true  // for the colour wipe
 stage.appendChild(renderer.domElement)
 
 const scene = new THREE.Scene()
@@ -247,6 +248,12 @@ async function load(colour) {
   return assets[colour]
 }
 
+// colour wipe: a horizontal line sweeps hem to hood; below it the new colour, above it the old
+const WIPE_FROM = -HEIGHT / 2 - 0.05, WIPE_TO = HEIGHT / 2 + 0.25, WIPE_MS = 750
+let wipe = null
+const clipTo = (g, plane) => g.traverse((o) => { if (o.isMesh) o.material.clippingPlanes = plane ? [plane] : null })
+const drop = (g) => { hoodie.remove(g); g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose() } }) }
+function endWipe() { drop(wipe.old); clipTo(current, null); wipe = null }
 let colour = qs.get('c') === 'sage' ? 'sage' : 'black', name = '', current = null, building = 0
 async function build() {
   const ticket = ++building
@@ -255,8 +262,15 @@ async function build() {
   const m = meta[colour]
   const front = sideMesh(a.front, a.df, m, false)
   const back = sideMesh(backCanvas(a.back, m, colour, name), a.db, m, true)
-  if (current) { hoodie.remove(current); current.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map.dispose(); o.material.dispose() } }) }
-  current = new THREE.Group(); current.add(front, back, sparkles(m)); hoodie.add(current)
+  const next = new THREE.Group(); next.add(front, back, sparkles(m))
+  if (wipe) endWipe()
+  if (current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // colour change: the new colour rises up the garment from the hem, like dye, over the old one
+    const pNew = new THREE.Plane(new THREE.Vector3(0, -1, 0), WIPE_FROM), pOld = new THREE.Plane(new THREE.Vector3(0, 1, 0), -WIPE_FROM)
+    clipTo(next, pNew); clipTo(current, pOld)
+    wipe = { old: current, pNew, pOld, t0: performance.now() }
+  } else if (current) drop(current)
+  current = next; hoodie.add(current)
   document.getElementById('loading').hidden = true
 }
 async function renameBack() {
@@ -288,6 +302,12 @@ document.getElementById('name').addEventListener('input', (e) => {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); fit() })
 
 function tick() {
+  if (wipe) {
+    const t = Math.min(1, (performance.now() - wipe.t0) / WIPE_MS), e = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2
+    const h = WIPE_FROM + (WIPE_TO - WIPE_FROM) * e
+    wipe.pNew.constant = h; wipe.pOld.constant = -h
+    if (t >= 1) endWipe()
+  }
   if (target !== null) {
     const off = camera.position.clone().sub(controls.target)
     const r = Math.hypot(off.x, off.z), cur = Math.atan2(off.x, off.z)
