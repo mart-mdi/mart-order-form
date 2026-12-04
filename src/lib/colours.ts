@@ -19,6 +19,8 @@ const KNOWN: Record<string, Swatch> = {
   brown: { base: '#4a2f27', ink: '#8fb3ee', sub: '#6f8fc4' },
   cream: { base: '#ece4d2', ink: '#6f9de0', sub: '#8fb0e4' },
   beige: { base: '#ece4d2', ink: '#6f9de0', sub: '#8fb0e4' },
+  // sampled from the sage hoodie photo (fabric median, print colour)
+  sage: { base: '#7d8576', ink: '#d9d8c7', sub: '#b9bba9' },
 }
 
 /** Print colour on the winter hoodie: the design sheet prints lavender on black, sky blue on brown and cream. */
@@ -29,5 +31,6 @@ export function hoodieInk(colour: string): string {
 }
 
 export function swatch(colour: string): Swatch {
-  return KNOWN[colour.trim().toLowerCase()] ?? { base: '#9aa1ad', ink: '#ffffff', sub: '#e6e8ec' }
+  const c = colour.trim().toLowerCase()
+  return KNOWN[c] ?? (c.includes('sage') ? KNOWN.sage : { base: '#9aa1ad', ink: '#ffffff', sub: '#e6e8ec' })
 }
