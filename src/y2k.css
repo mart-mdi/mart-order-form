@@ -72,6 +72,11 @@ body { background: var(--paper); }
 .gspin-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, .55)) drop-shadow(0 0 40px var(--glow)); }
 .gspin-face.back { transform: rotateY(180deg); }
 .gspin-face svg { width: 100%; height: 100%; display: block; }
+/* the real hoodie photo; the name sits where the design's "YOUR TEXT" was, in the same bold sans and ink */
+.hoodie-photo { position: relative; display: block; width: 100%; height: 100%; container-type: size; }
+.hoodie-photo img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.hp-name { position: absolute; transform: translate(-50%, -50%); font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 700; line-height: 1;
+  letter-spacing: .01em; white-space: nowrap; opacity: .92; filter: blur(.2px); pointer-events: none; }
 .gspin-shadow { position: absolute; left: 18%; right: 18%; bottom: -6%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent);
   transform: scaleX(calc(.5 + var(--edge, 1) * .5)); }
 @keyframes bob { 50% { transform: translateY(-10px); } }
@@ -123,7 +128,7 @@ h2.cz-h { margin: 0 0 14px; }
 .bag-list li { display: grid; grid-template-columns: 52px 1fr auto; grid-template-areas: 'mini text price' 'mini acts acts'; gap: 2px 12px; align-items: center;
   padding: 10px 14px 10px 10px; border-radius: 18px; background: var(--card-2); border: 1px solid var(--line); }
 .bag-mini { grid-area: mini; width: 52px; height: 56px; }
-.bag-mini svg { width: 100%; height: 100%; }
+.bag-mini svg, .bag-mini .hoodie-photo { width: 100%; height: 100%; }
 .bag-text { grid-area: text; display: grid; }
 .bag-text small { color: var(--muted); }
 .bag-price { grid-area: price; font: 700 14px var(--display); }

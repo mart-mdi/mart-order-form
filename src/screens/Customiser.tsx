@@ -4,6 +4,7 @@ import SpinGarment from '../components/SpinGarment'
 import Snow from '../components/Snow'
 import { Choice, Field, Sheet, useFileUrl, useToast } from '../components/ui'
 import { swatch } from '../lib/colours'
+import { hoodiePhoto } from '../lib/hoodiePhotos'
 import { itemCap, lineErrors, linesTotal, newLine, pickProduct, type Draft, type Line, type LineErrors } from '../lib/order'
 import { useTheme } from '../lib/theme'
 import type { OrderForm } from '../lib/types'
@@ -97,12 +98,15 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   }
 
   const printName = wip.no_name ? '' : wip.name.trim()
+  // the hoodie prints "Batch of 20XX" on the front, so picking a batch turns it round to show that
+  const batchSide: ShirtView = theme.garment === 'hoodie' && hoodiePhoto(product?.colour ?? '')?.years ? 'front' : 'back'
   const sw = swatch(product?.colour ?? '')
+  const shirtBase = (theme.garment === 'hoodie' && hoodiePhoto(product?.colour ?? '')?.fabric) || sw.base
   const total = linesTotal(form, bag)
   const cta = editing ? 'Update item' : full ? `Bag full (${cap})` : 'Add to bag'
 
   return (
-    <div className="cz" style={{ ['--shirt' as string]: sw.base }}>
+    <div className="cz" style={{ ['--shirt' as string]: shirtBase }}>
       <div className="cz-stage">
         {theme.snow && <Snow />}
         <div className="cz-orbit" aria-hidden="true" />
@@ -134,7 +138,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           {TABS.map((t) => (
             <button key={t} type="button" role="tab" id={`tab-${t}`} aria-controls={`pane-${t}`} aria-selected={tab === t} className={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? 'bad' : ''}
               aria-invalid={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? true : undefined}
-              onClick={() => { setTab(t); if (t === 'Name' || t === 'Batch') setView('back') }}>{t}</button>
+              onClick={() => { setTab(t); if (t === 'Name') setView('back'); if (t === 'Batch') setView(batchSide) }}>{t}</button>
           ))}
         </div>
 
@@ -148,7 +152,8 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             }}
             render={(id) => {
               const p = form.products.find((x) => x.id === id)!
-              return <><i className="swatch" style={{ background: swatch(p.colour).base }} /><span className="sr-only">{p.colour}, {inr(p.price_inr)}</span></>
+              const fabric = (theme.garment === 'hoodie' && hoodiePhoto(p.colour)?.fabric) || swatch(p.colour).base
+              return <><i className="swatch" style={{ background: fabric }} /><span className="sr-only">{p.colour}, {inr(p.price_inr)}</span></>
             }} />
           <p className="cz-cap">
             <b>{product?.colour}</b> · {product ? lineName(product) : ''} · {inr(product?.price_inr ?? 0)}
@@ -195,8 +200,8 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
         </section>
 
         <section className="cz-sec" id="pane-Batch" role="tabpanel" aria-labelledby="tab-Batch" data-on={tab === 'Batch'}>
-          <Choice legend={<span className="cz-h">Batch on the back</span>} variant="chips" options={round.print_batches} value={wip.batch} error={errs.batch}
-            onChange={(b) => { edit((l) => ({ ...l, batch: b })); setView('back') }} />
+          <Choice legend={<span className="cz-h">Batch</span>} variant="chips" options={round.print_batches} value={wip.batch} error={errs.batch}
+            onChange={(b) => { edit((l) => ({ ...l, batch: b })); setView(batchSide) }} />
         </section>
 
         <div className="cz-cta">
