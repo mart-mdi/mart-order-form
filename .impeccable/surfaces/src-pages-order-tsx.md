@@ -15,7 +15,7 @@ Constraints: one-screen Items step at 360×780; both round themes (Batch T-shirt
 
 THESIS: A merch drop, not a form. The garment is the product shot, huge on black, and the student's own name is printed on it live. Refuses the category default: a white form with a small preview and a submit button.
 
-OWN-WORLD: True black ground, white type, one loud colour per round that owns whole regions: Volt (#C8FF2E) for Batch T-shirt, Periwinkle (#9AA6FF, the real hoodie print colour Oliver shared 2026-11-27) for Winter Hoodies. Display in Big Shoulders Display (condensed, all-caps drop labels and huge headlines); UI text in Archivo; the back name in Michroma, the print face. Rotated stickers (price, size, the round's closing note) slapped on the product shot; a loud marquee band; the cream garment tag stays as the order card.
+OWN-WORLD: True black ground, white type, one loud colour per round that owns whole regions: Volt (#C8FF2E) for Batch T-shirt, Periwinkle (#9AA6FF, the real hoodie print colour from the 2026-11-27 design sheet) for Winter Hoodies. Display in Big Shoulders Display (condensed, all-caps drop labels and huge headlines); UI text in Archivo; the back name in Michroma, the print face. Rotated stickers (price, size, the round's closing note) slapped on the product shot; a loud marquee band; the cream garment tag stays as the order card.
 
 STORY: The student sees their garment big, sees their name land on it, picks colour/size/batch on the tag, pays, and leaves with a tag-shaped receipt.
 

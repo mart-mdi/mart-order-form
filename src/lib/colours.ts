@@ -1,4 +1,4 @@
-// Shirt colours for the preview. Stand-ins until Oliver sends the exact hex codes from the vendor.
+// Shirt colours for the preview. Stand-ins until MART gets the exact hex codes from the vendor.
 export interface Swatch {
   base: string // fabric
   ink: string // main print

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  batchNumeral, checkoutErrors, clearDrafts, draftKey, firstBadLine, fitSize, fitToForm, itemCap, lineErrors, lineToCart, linesTotal, newLine, pickProduct, restoreDraft, type Draft, type Line,
+  batchNumeral, checkoutErrors, clearDrafts, draftKey, firstBadLine, fitSize, fitToForm, gradYear, itemCap, lineErrors, lineToCart, linesTotal, newLine, pickProduct, restoreDraft, type Draft, type Line,
 } from './order'
 import type { FormProduct, OrderForm } from './types'
 
@@ -33,6 +33,12 @@ describe('batch numeral', () => {
     expect(batchNumeral("PG'26")).toBe('26')
     expect(batchNumeral('PGDM 2027')).toBe('27')
     expect(batchNumeral('Staff')).toBe('')
+  })
+  it('prints the graduation year on the hoodie front: two years after the batch', () => {
+    expect(gradYear("PG'24")).toBe('26')
+    expect(gradYear("PG'25")).toBe('27')
+    expect(gradYear("PG'26")).toBe('28')
+    expect(gradYear('')).toBe('')
   })
 })
 

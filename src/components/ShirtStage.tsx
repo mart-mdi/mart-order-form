@@ -3,6 +3,7 @@
 // front/back flip. Hoodie rounds: the 2D hoodie for now (a 3D hoodie model comes later, same props).
 import { lazy, Suspense, useState } from 'react'
 import { hoodieInk, swatch } from '../lib/colours'
+import { gradYear } from '../lib/order'
 import type { Garment as GarmentKind } from '../lib/theme'
 
 const Shirt3D = lazy(() => import('./Shirt3D'))
@@ -110,7 +111,7 @@ export function Hoodie({ side, colour, printName, printBatch }: ArtProps) {
   const ink = hoodieInk(colour)
   const shade = `shade-hoodie-${side}`
   const rib = 'rgba(0,0,0,.18)'
-  const year = printBatch.replace(/\D/g, '').slice(-2) || '27'
+  const year = gradYear(printBatch) || '27'
   return (
     <svg viewBox="0 0 300 320" className="polo hoodie" role="img" aria-label={`${colour} hoodie, ${side}`}>
       <Shade id={shade} />
