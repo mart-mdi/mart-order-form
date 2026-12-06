@@ -150,14 +150,16 @@ function Shell({ api }: { api: Api }) {
 
 /** The sign-in picture: the round's garment turning slowly inside its orbit, with a name on the back. */
 const SHOW_COLOUR = { polo: 'Navy Blue', hoodie: 'Black' } as const
-function Showcase({ name = 'YOUR NAME', colour, batch = "PG'27" }: { name?: string; colour?: string; batch?: string }) {
+// sample batch: the polo prints PG'27 on the back, the hoodie "Batch of 2027" (PG'25) on the front
+const SHOW_BATCH = { polo: "PG'27", hoodie: "PG'25" } as const
+function Showcase({ name = 'YOUR NAME', colour, batch }: { name?: string; colour?: string; batch?: string }) {
   const theme = useTheme()
   return (
     <div className="show" aria-hidden="true">
       <div className="cz-orbit" />
       <div className="cz-orbit two" />
       <span className="sparkle s1" /><span className="sparkle s2" /><span className="sparkle s3" />
-      <SpinGarment auto garment={theme.garment} colour={colour ?? SHOW_COLOUR[theme.garment]} printName={name} printBatch={batch} label="" />
+      <SpinGarment auto garment={theme.garment} colour={colour ?? SHOW_COLOUR[theme.garment]} printName={name} printBatch={batch ?? SHOW_BATCH[theme.garment]} label="" />
     </div>
   )
 }

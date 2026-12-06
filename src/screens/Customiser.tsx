@@ -32,6 +32,8 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   const product = form.products.find((p) => p.id === wip.product_id)
   const [tab, setTab] = useState<Tab>('Colour')
   const [view, setView] = useState<ShirtView>('back')
+  // where the batch prints: the polo's PG'26 is on the back, the hoodie's "Batch of 2028" on the front
+  const batchSide: ShirtView = theme.garment === 'hoodie' ? 'front' : 'back'
   const [shown, setShown] = useState(false)
   const [spin, setSpin] = useState(0)
   const [bump, setBump] = useState(0)
@@ -134,7 +136,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           {TABS.map((t) => (
             <button key={t} type="button" role="tab" id={`tab-${t}`} aria-controls={`pane-${t}`} aria-selected={tab === t} className={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? 'bad' : ''}
               aria-invalid={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? true : undefined}
-              onClick={() => { setTab(t); if (t === 'Name' || t === 'Batch') setView('back') }}>{t}</button>
+              onClick={() => { setTab(t); if (t === 'Name') setView('back'); if (t === 'Batch') setView(batchSide) }}>{t}</button>
           ))}
         </div>
 
@@ -196,7 +198,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
 
         <section className="cz-sec" id="pane-Batch" role="tabpanel" aria-labelledby="tab-Batch" data-on={tab === 'Batch'}>
           <Choice legend={<span className="cz-h">Batch on the back</span>} variant="chips" options={round.print_batches} value={wip.batch} error={errs.batch}
-            onChange={(b) => { edit((l) => ({ ...l, batch: b })); setView('back') }} />
+            onChange={(b) => { edit((l) => ({ ...l, batch: b })); setView(batchSide) }} />
         </section>
 
         <div className="cz-cta">

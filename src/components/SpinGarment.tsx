@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { gradYear } from '../lib/order'
 import type { Garment as GarmentKind } from '../lib/theme'
 import { Garment, type ShirtView } from './ShirtStage'
 
@@ -30,11 +31,12 @@ export default function SpinGarment(p: Props) {
 }
 
 /** the photo-built 3D hoodie (public/hoodie3d), in a frame; the form tells it colour, name and side */
-function Hoodie3D({ c3, printName, view = 'back', label, auto = false }: Props & { c3: 'black' | 'sage' }) {
+function Hoodie3D({ c3, printName, printBatch, view = 'back', label, auto = false }: Props & { c3: 'black' | 'sage' }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [src] = useState(() => `${import.meta.env.BASE_URL}hoodie3d/index.html?embed=1&c=${c3}`)
   const ready = useRef(false)
-  const state = { colour: c3, name: printName, view: auto ? 'spin' : view }
+  // year: "Batch of 20XX" on the front, two years after the batch (PG'26 → 2028)
+  const state = { colour: c3, name: printName, year: gradYear(printBatch) || '27', view: auto ? 'spin' : view }
   const stateRef = useRef(state)
   stateRef.current = state
   const send = () => { if (ready.current) frame.current?.contentWindow?.postMessage(stateRef.current, window.location.origin) }
@@ -45,7 +47,7 @@ function Hoodie3D({ c3, printName, view = 'back', label, auto = false }: Props &
     window.addEventListener('message', onMsg)
     return () => window.removeEventListener('message', onMsg)
   }, [])
-  useEffect(send, [c3, printName, view, auto])
+  useEffect(send, [c3, printName, printBatch, view, auto])
   return (
     <div className="gspin g3d" role="img" aria-label={label}>
       <iframe ref={frame} src={src} title={label || '3D hoodie'} tabIndex={-1} />

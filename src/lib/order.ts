@@ -41,6 +41,12 @@ export const itemCap = (round: FormRound) => Math.max(1, Math.min(round.item_cap
 /** "PG'26" -> "26" (the numeral behind the shirt) */
 export const batchNumeral = (batch: string) => (batch.match(/\d+/g)?.join('') ?? '').slice(-2)
 
+/** The year a batch graduates, as printed on the hoodie front: PG'24 → '26', PG'25 → '27', PG'26 → '28'. */
+export function gradYear(batch: string): string {
+  const n = batchNumeral(batch)
+  return n ? String((Number(n) + 2) % 100).padStart(2, '0') : ''
+}
+
 /** Size to start on for a product: the wanted one if it's made, else M, else the first. */
 export function fitSize(p: FormProduct, want: string): string {
   if (p.sizes.includes(want)) return want

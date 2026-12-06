@@ -277,6 +277,14 @@ function sparkles(m) {
   return group
 }
 
+// the front photo says "Batch of 2027"; s_tex_%_front_26 / _28 are the same photo with the last digit redone
+const YEARS = ['26', '28']
+const fronts = {}
+function loadFront(colour, year) {
+  const key = colour + year
+  fronts[key] ??= YEARS.includes(year) ? loadImg(`s_tex_${colour}_front_${year}.png`) : load(colour).then((a) => a.front)
+  return fronts[key]
+}
 const assets = {}
 async function load(colour) {
   if (assets[colour]) return assets[colour]
@@ -365,13 +373,13 @@ function stepWipe(now) {
   wipe.last = now
   if (t >= 1) endWipe()
 }
-let colour = qs.get('c') === 'sage' ? 'sage' : 'black', name = '', current = null, building = 0
+let colour = qs.get('c') === 'sage' ? 'sage' : 'black', name = '', year = '27', current = null, building = 0
 async function build() {
   const ticket = ++building
-  const a = await load(colour)
+  const [a, frontImg] = await Promise.all([load(colour), loadFront(colour, year)])
   if (ticket !== building) return  // a newer colour was picked while this one loaded
   const m = meta[colour]
-  const front = sideMesh(a.front, a.df, m, false)
+  const front = sideMesh(frontImg, a.df, m, false)
   const back = sideMesh(backCanvas(a.back, m, colour, name), a.db, m, true)
   const next = new THREE.Group(); next.add(front, back, sparkles(m))
   if (wipe) endWipe()
@@ -387,6 +395,16 @@ async function renameBack() {
   back.material.map.dispose()
   const t = new THREE.CanvasTexture(backCanvas(a.back, mb, colour, name)); t.colorSpace = THREE.SRGBColorSpace
   back.material.map = t; back.material.emissiveMap = t; back.material.needsUpdate = true
+}
+
+async function refront() {
+  if (!current) return
+  const want = year, img = await loadFront(colour, want)
+  if (!current || want !== year) return
+  const front = current.children[0]
+  front.material.map.dispose()
+  const t = new THREE.CanvasTexture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  front.material.map = t; front.material.emissiveMap = t; front.material.needsUpdate = true
 }
 
 let target = null
@@ -427,7 +445,7 @@ await document.fonts.load('800 40px Archivo').catch(() => {})
 await build()
 tick()
 window.__ready = true
-// the order form drives it: { colour: 'black'|'sage', name, view: 'front'|'back'|'spin' }
+// the order form drives it: { colour: 'black'|'sage', name, year: '26'|'27'|'28', view: 'front'|'back'|'spin' }
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || typeof e.data !== 'object' || !e.data) return
   const d = e.data
@@ -436,6 +454,7 @@ addEventListener('message', (e) => {
     const n = d.name.toUpperCase().replace(/[^A-Z .'-]/g, '').slice(0, 12).trim()
     if (n !== name) { name = n; renameBack() }
   }
+  if (typeof d.year === 'string' && /^\d\d$/.test(d.year) && d.year !== year) { year = d.year; refront() }
   if (d.view === 'front' || d.view === 'back') { controls.autoRotate = false; target = d.view === 'front' ? 0 : Math.PI }
   if (d.view === 'spin') controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches
 })
