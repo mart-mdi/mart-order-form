@@ -23,7 +23,13 @@ type Props = {
 }
 
 /** the 3D hoodie exists for the colours that were photographed; anything else keeps the drawn card */
-const hoodie3dColour = (c: string) => (/black/i.test(c) ? 'black' : /sage/i.test(c) ? 'sage' : null)
+type C3 = 'black' | 'sage' | 'plum' | 'navy'
+const hoodie3dColour = (c: string): C3 | null =>
+  /black/i.test(c) ? 'black'
+  : /sage/i.test(c) ? 'sage'
+  : /plum|purple|wine|berry|magenta|mauve|violet|maroon/i.test(c) ? 'plum'
+  : /navy|blue/i.test(c) ? 'navy'
+  : null
 
 export default function SpinGarment(p: Props) {
   const c3 = p.garment === 'hoodie' ? hoodie3dColour(p.colour) : null
@@ -31,7 +37,7 @@ export default function SpinGarment(p: Props) {
 }
 
 /** the photo-built 3D hoodie (public/hoodie3d), in a frame; the form tells it colour, name and side */
-function Hoodie3D({ c3, printName, printBatch, view = 'back', label, auto = false }: Props & { c3: 'black' | 'sage' }) {
+function Hoodie3D({ c3, printName, printBatch, view = 'back', label, auto = false }: Props & { c3: C3 }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [src] = useState(() => `${import.meta.env.BASE_URL}hoodie3d/index.html?embed=1&c=${c3}`)
   const ready = useRef(false)
@@ -100,6 +106,7 @@ function CardSpin({ garment, colour, printName, printBatch, view = 'back', onVie
       if (side !== viewRef.current) onViewRef.current?.(side)
     }
     const loop = () => {
+      if (!rig.current) return  // switched to the 3D hoodie (or left the page) between frames
       // one full turn over the first stretch of page scroll (up to 90% of a screen); --p tells the CSS how far
       const page = document.scrollingElement!
       const span = Math.min(page.scrollHeight - window.innerHeight, window.innerHeight * 0.9)
@@ -111,7 +118,7 @@ function CardSpin({ garment, colour, printName, printBatch, view = 'back', onVie
       s.shown += (goal - s.shown) * (s.dragging || reduced() ? 1 : 0.11)
       const a = s.shown
       const cos = Math.cos((a * Math.PI) / 180)
-      rig.current!.style.transform = `rotateX(${s.tiltY}deg) rotateY(${a + s.tiltX}deg)`
+      rig.current.style.transform = `rotateX(${s.tiltY}deg) rotateY(${a + s.tiltX}deg)`
       el.style.setProperty('--edge', Math.abs(cos).toFixed(3))
       raf = requestAnimationFrame(loop)
     }

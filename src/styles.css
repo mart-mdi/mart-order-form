@@ -585,6 +585,8 @@ button.line-btn:hover { background: color-mix(in srgb, var(--ink) 4%, transparen
 .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; background: var(--line); flex: none; display: inline-block; }
 .qr-row { flex-wrap: nowrap; }
 .qr-row.live { border-color: var(--ok); box-shadow: inset 4px 0 0 var(--ok); }
+.qr-actions { gap: 6px; flex: none; }
+.btn.ghost.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
 .upload {
   position: relative; display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px; border-radius: var(--r-ctl);
   border: 1.5px dashed var(--ink); font-weight: 700; cursor: pointer; text-align: center; overflow-wrap: anywhere;
