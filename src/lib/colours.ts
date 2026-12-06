@@ -21,6 +21,8 @@ const KNOWN: Record<string, Swatch> = {
   beige: { base: '#ece4d2', ink: '#6f9de0', sub: '#8fb0e4' },
   // sampled from the sage hoodie photo (fabric median, print colour)
   sage: { base: '#7d8576', ink: '#d9d8c7', sub: '#b9bba9' },
+  // sampled from the plum hoodie photo
+  plum: { base: '#7d4162', ink: '#dea595', sub: '#c99487' },
 }
 
 /** Print colour on the winter hoodie: the design sheet prints lavender on black, sky blue on brown and cream. */

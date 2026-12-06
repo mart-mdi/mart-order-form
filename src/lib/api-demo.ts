@@ -52,6 +52,9 @@ export function createDemoApi(): Api {
     { id: 'h-black', name: 'Winter Hoodie Black', colour: 'Black', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
     { id: 'h-brown', name: 'Winter Hoodie Brown', colour: 'Brown', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
     { id: 'h-cream', name: 'Winter Hoodie Cream', colour: 'Cream', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
+    { id: 'h-sage', name: 'Winter Hoodie Sage', colour: 'Sage', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
+    { id: 'h-plum', name: 'Winter Hoodie Plum', colour: 'Plum', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
+    { id: 'h-navy', name: 'Winter Hoodie Navy', colour: 'Navy', price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description: 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.', photo_paths: [] as string[], allow_custom_size: false } },
   ]
   // the demo round sells polos or hoodies depending on its theme
   const cur = () => (round.theme === 'hoodies' ? hoodies : tees)

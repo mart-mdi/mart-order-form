@@ -40,6 +40,8 @@
   <div class="group" role="group" aria-label="Colour">
     <button type="button" data-colour="black" aria-pressed="true"><span class="sw" style="background:#1b1b1b"></span>Black</button>
     <button type="button" data-colour="sage" aria-pressed="false"><span class="sw" style="background:#7e8677"></span>Sage</button>
+    <button type="button" data-colour="plum" aria-pressed="false"><span class="sw" style="background:#7c4062"></span>Plum</button>
+    <button type="button" data-colour="navy" aria-pressed="false"><span class="sw" style="background:#14242f"></span>Navy</button>
   </div>
   <div class="group" role="group" aria-label="View">
     <button type="button" data-view="front">Front</button>
@@ -61,11 +63,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 // The garment is the real product photo. Each side (front, back) is a dense surface pushed out by a
 // depth map built from its silhouette and fold shading (prep.py), so it keeps every fold and print.
-const INK = { black: '#978dbd', sage: '#d9d8c7' }   // sampled from the photos' own prints
+const INK = { black: '#978dbd', sage: '#d9d8c7', plum: '#dea595', navy: '#e4e6ea' }   // sampled from the photos' own prints
 // sizes and depths come from stitch.py (meta: px = world units per pixel, z = depth * zscale - zoff)
 const HEIGHT = 1.6
 const qs = new URLSearchParams(location.search), EMBED = qs.has('embed')
-const V = '25'  // asset version: bump when prep.py output changes
+const V = '26'  // asset version: bump when the assets change
 
 const meta = await (await fetch('s_meta.json?v=' + V)).json()
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src + '?v=' + V })
@@ -160,7 +162,7 @@ function sideMesh(img, depthImg, m, isBack) {
   }
   // from the side a hood lying down is a soft bag on the upper back: push the back's surface out over the
   // hood (tip ~37% down the photo, to the crown), rounded across its width. Seam points (z near 0) stay put.
-  if (isBack) {
+  if (isBack && m.hood) {
     const { cx, hw } = m.hood, tip = Hm * (0.5 - 0.37)
     for (let i = 0; i < pos.count; i++) {
       const y = pos.getY(i), z = pos.getZ(i)
@@ -173,7 +175,8 @@ function sideMesh(img, depthImg, m, isBack) {
       pos.setZ(i, z + 0.15 * w * w * (3 - 2 * w) * sy * seam)
     }
   }
-  for (let i = 0; i < pos.count; i++) {
+  // (the navy quarter-zip has a stand-up collar, not a hood lying down: none of this)
+  for (let i = 0; i < pos.count && m.kind !== 'zip'; i++) {
     const y = pos.getY(i)
     if (y <= ys) continue
     const u = Math.min(1, (y - ys) / span)
@@ -202,7 +205,7 @@ function sideMesh(img, depthImg, m, isBack) {
 function backCanvas(img, m, colour, name) {
   const c = document.createElement('canvas'); c.width = img.width * 2; c.height = img.height * 2
   const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height)
-  if (name) {
+  if (name && m.name) {   // the quarter-zip's back is plain: no name
     const n = m.name, px = n.h * c.height * 0.8
     g.font = `800 ${px}px Archivo, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'
     let size = px
@@ -230,7 +233,9 @@ function sparkleTexture(ink) {
   return t
 }
 function sparkles(m) {
-  const group = new THREE.Group(), tex = sparkleTexture(m.ink)
+  const group = new THREE.Group()
+  if (!m.stars?.length) return group   // the quarter-zip has no sleeve sparkles
+  const tex = sparkleTexture(m.ink)
   const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 1, transparent: true, alphaTest: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })
   // layout from the sideways product photo: the two big sparkles sit in one straight vertical line down the
   // middle of the sleeve, same size, tips nearly touching (a gap of 12% of a sparkle's height); the small one
@@ -282,13 +287,14 @@ const YEARS = ['26', '28']
 const fronts = {}
 function loadFront(colour, year) {
   const key = colour + year
-  fronts[key] ??= YEARS.includes(year) ? loadImg(`s_tex_${colour}_front_${year}.png`) : load(colour).then((a) => a.front)
+  fronts[key] ??= YEARS.includes(year) && meta[colour].kind !== 'zip' ? loadImg(`s_tex_${colour}_front_${year}.png`) : load(colour).then((a) => a.front)
   return fronts[key]
 }
 const assets = {}
 async function load(colour) {
   if (assets[colour]) return assets[colour]
-  const [front, back, df, db] = await Promise.all(['s_tex_%_front.png', 's_tex_%_back.png', 's_depth_%_front.png', 's_depth_%_back.png'].map((f) => loadImg(f.replace('%', colour))))
+  const dk = meta[colour].depth || colour   // plum uses Sage's depth maps (same hoodie, bent onto Sage's outline)
+  const [front, back, df, db] = await Promise.all([`s_tex_${colour}_front.png`, `s_tex_${colour}_back.png`, `s_depth_${dk}_front.png`, `s_depth_${dk}_back.png`].map(loadImg))
   assets[colour] = { front, back, df, db }
   return assets[colour]
 }
@@ -373,8 +379,9 @@ function stepWipe(now) {
   wipe.last = now
   if (t >= 1) endWipe()
 }
-let colour = qs.get('c') === 'sage' ? 'sage' : 'black', name = '', year = '27', current = null, building = 0
+let colour = Object.hasOwn(meta, qs.get('c') ?? '') ? qs.get('c') : 'black', name = '', year = '27', current = null, building = 0
 async function build() {
+  document.querySelectorAll("[data-colour]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.colour === colour)))
   const ticket = ++building
   const [a, frontImg] = await Promise.all([load(colour), loadFront(colour, year)])
   if (ticket !== building) return  // a newer colour was picked while this one loaded
@@ -445,11 +452,11 @@ await document.fonts.load('800 40px Archivo').catch(() => {})
 await build()
 tick()
 window.__ready = true
-// the order form drives it: { colour: 'black'|'sage', name, year: '26'|'27'|'28', view: 'front'|'back'|'spin' }
+// the order form drives it: { colour: 'black'|'sage'|'plum'|'navy', name, year: '26'|'27'|'28', view: 'front'|'back'|'spin' }
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || typeof e.data !== 'object' || !e.data) return
   const d = e.data
-  if ((d.colour === 'black' || d.colour === 'sage') && d.colour !== colour) { colour = d.colour; build() }
+  if (typeof d.colour === 'string' && Object.hasOwn(meta, d.colour) && d.colour !== colour) { colour = d.colour; build() }
   if (typeof d.name === 'string') {
     const n = d.name.toUpperCase().replace(/[^A-Z .'-]/g, '').slice(0, 12).trim()
     if (n !== name) { name = n; renameBack() }
