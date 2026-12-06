@@ -45,6 +45,8 @@ export interface Api {
     addQr(q: { payee_name: string; upi_id: string | null; image_path: string }): Promise<void>
     /** null = no live QR (students can't pay until one is live) */
     setActiveQr(id: string | null): Promise<void>
+    /** delete a QR that isn't live (payments keep their own copy of who was paid) */
+    deleteQr(id: string): Promise<void>
     /** MART super admin? Only they can change a round's theme. */
     isSuper(): Promise<boolean>
     setTheme(campaignId: string, theme: ThemeId): Promise<void>

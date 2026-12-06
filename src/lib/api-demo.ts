@@ -224,6 +224,13 @@ export function createDemoApi(): Api {
           q.activated_at = now()
         }
       },
+      async deleteQr(id) {
+        await delay()
+        const i = qrs.findIndex((q) => q.id === id)
+        if (i < 0) fail('Unknown QR')
+        if (qrs[i].active) fail('Take this QR down before deleting it.')
+        qrs.splice(i, 1)
+      },
       async isSuper() {
         return superAdmin
       },

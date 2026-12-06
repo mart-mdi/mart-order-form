@@ -130,6 +130,12 @@ export function createSupabaseApi(): Api {
       async setActiveQr(id) {
         ok(await sb.rpc('form_admin_set_active_qr', { p_qr_id: id }))
       },
+      async deleteQr(id) {
+        // only a QR that isn't live; the row policy already lets a form admin delete
+        const { data, error } = await sb.from('form_payment_qrs').delete().eq('id', id).eq('active', false).select('id')
+        if (error) throw error
+        if (!data?.length) throw new Error('Take this QR down before deleting it.')
+      },
       async isSuper() {
         const { data, error } = await sb.rpc('is_super')
         return !error && data === true

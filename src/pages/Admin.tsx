@@ -65,7 +65,7 @@ export default function Admin({ onLook }: { onLook(): void }) {
           {round && <RoundCard round={round} run={run} />}
           {round && <LookCard round={round} isSuper={isSuper} run={run} onLook={onLook} />}
           <h2>Payment QR</h2>
-          <p className="note">One QR is live at a time. When a UPI limit is hit, add the next person's QR and make it live. Orders started on the old QR still go through for 2 hours.</p>
+          <p className="note">One QR is live at a time. When a UPI limit is hit, add the next person's QR and make it live. Orders started on the old QR still go through for 2 hours. A QR that isn&apos;t live can be deleted.</p>
           {state.qrs.map((q) => <QrRow key={q.id} q={q} run={run} />)}
           {state.qrs.some((q) => q.active) && (
             <button type="button" className="btn ghost" onClick={() => void run(() => api.admin.setActiveQr(null), 'No QR is live now')}>Take the live QR down</button>
@@ -232,9 +232,21 @@ function QrRow({ q, run }: { q: AdminQr; run: Run }) {
         <b>{q.payee_name}</b>
         <div className="fineprint">{q.upi_id ?? 'No UPI ID'}</div>
       </div>
-      {q.active ? <span className="badge ok">Live</span> : (
-        <button type="button" className="btn ghost sm" onClick={() => void run(() => api.admin.setActiveQr(q.id), `${q.payee_name}'s QR is live`)}>Make live</button>
-      )}
+      <div className="row qr-actions">
+        {q.active ? <span className="badge ok">Live</span> : (
+          <>
+            <button type="button" className="btn ghost sm" onClick={() => void run(() => api.admin.setActiveQr(q.id), `${q.payee_name}'s QR is live`)}>Make live</button>
+            <button type="button" className="btn ghost sm danger"
+              onClick={() => {
+                const recent = q.deactivated_at && Date.now() - Date.parse(q.deactivated_at) < 2 * 3600e3
+                const msg = `Delete ${q.payee_name}'s QR? This can't be undone.`
+                  + (recent ? ' It was taken down less than 2 hours ago: students who paid to it and haven\'t sent the form yet won\'t be able to send it.' : '')
+                if (!window.confirm(msg)) return
+                void run(() => api.admin.deleteQr(q.id), `${q.payee_name}'s QR deleted`)
+              }}>Delete</button>
+          </>
+        )}
+      </div>
     </div>
   )
 }
