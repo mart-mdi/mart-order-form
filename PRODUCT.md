@@ -37,7 +37,7 @@ The batch's own merch, made for them: their name and batch printed on the back, 
 - **The garment tag** (clothing-tag item card, receipt) stays as a motif.
 
 ## Evidence on Hand
-- Real product photos: coming from Oliver (not yet in the repo).
+- Real product photos: coming from MART (not yet in the repo).
 - Real order deadlines: per round, as text in the round note only.
 - No sales counts, stock numbers, testimonials or "sold out" data exist. Never fabricate them.
 

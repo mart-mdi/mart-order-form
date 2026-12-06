@@ -1,6 +1,6 @@
 # MART order form: design
 
-**The drop** (2026-11-27). Oliver asked for a full redo in a streetwear-drop direction: "like a
+**The drop** (2026-11-27). The brief asked for a full redo in a streetwear-drop direction: "like a
 sneaker or merch drop site: huge product imagery, bold stickers and badges, marquee text,
 high-contrast black and one loud colour." Replaces the grey-and-orange "Fitting room" look.
 Product facts live in PRODUCT.md; the direction contract in `.impeccable/surfaces/`.

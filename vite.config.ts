@@ -35,7 +35,7 @@ function csp(supabaseUrl: string | undefined): Plugin {
   }
 }
 
-// GitHub Pages serves the site at https://oliverjoelg.github.io/mart-order-form/
+// GitHub Pages serves the site at https://mart-mdi.github.io/mart-order-form/
 export default defineConfig(({ command, mode, isPreview }) => {
   const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env }
   return {

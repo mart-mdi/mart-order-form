@@ -1,5 +1,5 @@
 // Google's own sign-in button (Google Identity Services). With it, Google's account chooser says
-// "continue to oliverjoelg.github.io" instead of the Supabase address the redirect sign-in shows.
+// "continue to mart-mdi.github.io" instead of the Supabase address the redirect sign-in shows.
 // The ID token it returns goes to Supabase (signInWithIdToken), so the session is the same as before.
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
 

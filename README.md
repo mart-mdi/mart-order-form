@@ -48,7 +48,7 @@ npm run build
   (MART Orders → Payments → "Screenshot").
 - Checked at 360px with Android Chrome emulation: no page scrolls sideways.
 
-## Still needed from Oliver
+## Still needed (from MART and the vendor)
 
 - The real `.glb` shirt model (the 3D polo is drawn in code for now; no downloaded model, so no licence or credit needed), print artwork (PNG/SVG), exact colour hex codes (`src/lib/colours.ts`).
 - Vendor's name-print rules (font, size, max letters: now letters, spaces, `. ' -`, max 12) and
@@ -57,6 +57,6 @@ npm run build
 ## Deploy
 
 `.github/workflows/deploy.yml` builds on push to `main` and publishes to GitHub Pages
-(`https://oliverjoelg.github.io/mart-order-form/`). Needs repo variables `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_PUBLISHABLE_KEY`, and Pages needs a public repo or a paid GitHub plan.
+(`https://mart-mdi.github.io/mart-order-form/`). Needs repo variables `VITE_SUPABASE_URL`,
+`VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_GOOGLE_CLIENT_ID` (MART's own Supabase project and Google client), and Pages needs a public repo or a paid GitHub plan.
 Never put the `sb_secret_` key anywhere in this repo.
