@@ -297,5 +297,4 @@ h2.cz-h { margin: 0 0 14px; }
 
 /* pay-by-link buttons sit above the QR on phones; the QR stays as the fallback */
 .co-upi { grid-column: 1 / -1; display: grid; gap: 6px; }
-.co-upi-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.co-upi-btns .btn { flex: 1 1 auto; }
+.co-upi-btns { display: grid; gap: 8px; }
