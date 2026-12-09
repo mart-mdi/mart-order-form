@@ -294,3 +294,7 @@ h2.cz-h { margin: 0 0 14px; }
 /* the 3D hoodie: a frame drawn by three.js; it handles its own dragging */
 .gspin.g3d { cursor: default; perspective: none; }
 .gspin.g3d iframe { position: absolute; inset: -8% -10%; width: 120%; height: 116%; border: 0; background: transparent; color-scheme: normal; }
+
+/* pay-by-link buttons sit above the QR on phones; the QR stays as the fallback */
+.co-upi { grid-column: 1 / -1; display: grid; gap: 6px; }
+.co-upi-btns { display: grid; gap: 8px; }
