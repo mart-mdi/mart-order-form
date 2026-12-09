@@ -122,7 +122,8 @@ h2.cz-h { margin: 0 0 14px; }
 .bag-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
 .bag-list li { display: grid; grid-template-columns: 52px 1fr auto; grid-template-areas: 'mini text price' 'mini acts acts'; gap: 2px 12px; align-items: center;
   padding: 10px 14px 10px 10px; border-radius: 18px; background: var(--card-2); border: 1px solid var(--line); }
-.bag-mini { grid-area: mini; width: 52px; height: 56px; }
+/* a light tile behind the drawn garment, so black and navy ones don't vanish into the dark card */
+.bag-mini { grid-area: mini; width: 52px; height: 56px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #ecebf4, #b8b7cc); }
 .bag-mini svg { width: 100%; height: 100%; }
 .bag-text { grid-area: text; display: grid; }
 .bag-text small { color: var(--muted); }
@@ -212,6 +213,8 @@ h2.cz-h { margin: 0 0 14px; }
 .sheet h2 { text-transform: none; letter-spacing: -.01em; font-size: 20px; }
 /* messages drop in from the top so they never cover the buttons at the bottom */
 .toast { top: calc(var(--top) + 10px); bottom: auto; }
+/* on a laptop the top-centre spot is over the stage's Front/Back and Bag buttons; bottom-right is free */
+@media (min-width: 900px) { .toast { top: auto; bottom: 24px; left: auto; right: var(--gutter); transform: none; } }
 .toast span { background: var(--ink); color: var(--paper); border-radius: 999px; font-weight: 600; }
 .login-copy, .done-copy { min-width: 0; text-align: left; justify-items: start; }
 .done-copy .kv { width: 100%; }
@@ -294,6 +297,8 @@ h2.cz-h { margin: 0 0 14px; }
 /* the 3D hoodie: a frame drawn by three.js; it handles its own dragging */
 .gspin.g3d { cursor: default; perspective: none; }
 .gspin.g3d iframe { position: absolute; inset: -8% -10%; width: 120%; height: 116%; border: 0; background: transparent; color-scheme: normal; }
+/* on a laptop the overspill read as zoomed in (the hood ran into the title): keep the whole hoodie inside its box */
+@media (min-width: 900px) { .gspin.g3d iframe { inset: 4% 0 auto; width: 100%; height: 90%; } }
 
 /* pay-by-link buttons sit above the QR on phones; the QR stays as the fallback */
 .co-upi { grid-column: 1 / -1; display: grid; gap: 6px; }
