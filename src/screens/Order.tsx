@@ -124,6 +124,24 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
     }
   }
 
+  // so students can pay from their photos in any UPI app, without a screenshot
+  async function saveQr() {
+    try {
+      const blob = await (await fetch(qrUrl!)).blob()
+      const file = new File([blob], `MART-QR.${blob.type.split('/')[1]?.replace('svg+xml', 'svg') ?? 'png'}`, { type: blob.type })
+      // iPhone: the share sheet has "Save Image" (to Photos, where UPI apps look); a download would go to Files
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] })
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = file.name
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      toast('QR saved. Open your UPI app, tap Scan, and pick it from your photos.')
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast("Couldn't save the QR. Take a screenshot of it instead.")
+    }
+  }
+
   // same QR as the image shown and the qr_id submitted with the order
   const q = form.qr
   const payLinks = upiButtons(q, total, normaliseRoll(details.roll_no), navigator.userAgent)
@@ -180,6 +198,7 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
                     {q.upi_id} <span className="copy">Copy</span>
                   </button>
                 )}
+                {qrUrl && <button type="button" className="btn ghost" onClick={() => void saveQr()}>Save QR image</button>}
                 <span className="co-amount">{inr(total)}</span>
                 <p className="fineprint">Pay exactly {inr(total)}. Scan with any UPI app, or save the QR and open it from your gallery. Your bag stays saved in this browser while you're in your UPI app.</p>
               </div>

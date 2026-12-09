@@ -24,6 +24,7 @@ export function upiButtons(qr: PaymentQr | null, totalInr: number, rollNo: strin
       { label: 'Google Pay', href: `gpay://upi/pay?${q}` },
       { label: 'PhonePe', href: `phonepe://pay?${q}` },
       { label: 'Paytm', href: `paytmmp://pay?${q}` },
+      { label: 'CRED', href: `credpay://upi/pay?${q}` },
     ]
   }
   return []

@@ -21,8 +21,8 @@ describe('upiButtons', () => {
 
   it('gives iPhones one link per app with the same fields', () => {
     const b = upiButtons(qr, 500, 'R1', IPHONE)
-    expect(b.map((x) => x.label)).toEqual(['Google Pay', 'PhonePe', 'Paytm'])
-    expect(b.map((x) => x.href.split('?')[0])).toEqual(['gpay://upi/pay', 'phonepe://pay', 'paytmmp://pay'])
+    expect(b.map((x) => x.label)).toEqual(['Google Pay', 'PhonePe', 'Paytm', 'CRED'])
+    expect(b.map((x) => x.href.split('?')[0])).toEqual(['gpay://upi/pay', 'phonepe://pay', 'paytmmp://pay', 'credpay://upi/pay'])
     for (const x of b) expect(x.href.split('?')[1]).toBe('pa=ekta.s%40okhdfcbank&pn=Ekta%20%26%20Co%20(MART)&am=500.00&cu=INR&tn=MART%20R1')
   })
 

@@ -1,9 +1,10 @@
 // Form admins (1-2 people, added by a MART super admin): open/close the form, products shown,
 // prices, sizes, photos, and the live payment QR. Orders themselves are handled in MART Orders.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Choice, Field, Spinner, useApi, useFileUrl, useToast } from '../components/ui'
 import { friendlyError } from '../lib/api'
 import { swatch } from '../lib/colours'
+import { clampBox, cropImage, startBox, type Box } from '../lib/crop'
 import { THEMES, THEME_IDS, resolveTheme, type ThemeId } from '../lib/theme'
 import type { AdminProduct, AdminQr, AdminRound, AdminState } from '../lib/types'
 import { inr } from '../lib/validate'
@@ -257,30 +258,96 @@ function AddQr({ run }: { run: Run }) {
   const [name, setName] = useState('')
   const [upi, setUpi] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [box, setBox] = useState<Box | null>(null)
   return (
     <div className="card stack">
       <b>Add a QR</b>
       <Field label="Whose QR (shown to students, saved as “paid to”)">
           {(a) => <input {...a} className="input" value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
-      <Field label="UPI ID (optional, for the “Open my UPI app” button)">
+      <Field label="UPI ID (optional, for the “Pay with UPI app” buttons)">
           {(a) => <input {...a} className="input mono" value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="name@okhdfcbank" />}
         </Field>
       <label className="upload">
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        {file ? file.name : 'Choose the QR image'}
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { setBox(null); setFile(e.target.files?.[0] ?? null) }} />
+        {file ? 'Choose a different image' : 'Choose the QR image'}
       </label>
+      {file && <QrCrop file={file} box={box} onBox={setBox} />}
       <button type="button" className="btn ghost" onClick={() => {
-        if (!name.trim() || !file) return toast('Give a name and the QR image.')
+        if (!name.trim() || !file || !box) return toast('Give a name and the QR image.')
         if (upi.trim() && !/^[\w.-]+@[\w.-]+$/.test(upi.trim())) return toast('That UPI ID looks wrong (name@bank).')
         void run(async () => {
-          const path = await api.admin.uploadAsset('qr', file)
+          const path = await api.admin.uploadAsset('qr', await cropImage(file, box))
           await api.admin.addQr({ payee_name: name.trim(), upi_id: upi.trim() || null, image_path: path })
           setName('')
           setUpi('')
           setFile(null)
+          setBox(null)
         }, 'QR added. Make it live when you want students to use it.')
       }}>Add QR</button>
+    </div>
+  )
+}
+
+/** Square crop over the picked image: students see the QR as a square, so cut out just the code. */
+function QrCrop({ file, box, onBox }: { file: File; box: Box | null; onBox(b: Box): void }) {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    const u = URL.createObjectURL(file)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [file])
+  const img = useRef<HTMLImageElement>(null)
+  const [nat, setNat] = useState<{ w: number; h: number } | null>(null)
+
+  function drag(e: React.PointerEvent<HTMLElement>, mode: 'move' | 'size') {
+    if (!box || !nat || !img.current) return
+    e.preventDefault()
+    e.stopPropagation()
+    const el = e.currentTarget
+    const k = nat.w / img.current.getBoundingClientRect().width // screen px → image px
+    const sx = e.clientX
+    const sy = e.clientY
+    const b = box
+    el.setPointerCapture(e.pointerId)
+    const move = (ev: PointerEvent) => {
+      const dx = (ev.clientX - sx) * k
+      const dy = (ev.clientY - sy) * k
+      onBox(clampBox(mode === 'move' ? { ...b, x: b.x + dx, y: b.y + dy } : { ...b, size: b.size + Math.max(dx, dy) }, nat.w, nat.h))
+    }
+    const up = () => {
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', up)
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+  }
+
+  function key(e: React.KeyboardEvent) {
+    if (!box || !nat) return
+    const step = Math.max(1, Math.round(Math.min(nat.w, nat.h) / 100))
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key]
+    if (!d) return
+    e.preventDefault()
+    onBox(clampBox(e.shiftKey ? { ...box, size: box.size + d[0] - d[1] } : { ...box, x: box.x + d[0], y: box.y + d[1] }, nat.w, nat.h))
+  }
+
+  return (
+    <div className="stack">
+      <p className="fineprint" id="crop-hint">Drag the square over just the QR code, edge to edge, leaving out names, logos and the rest of the screenshot. Drag the corner to resize. Keyboard: arrows move, Shift + arrows resize.</p>
+      <div className="crop">
+        <img ref={img} src={url} alt="The image you picked" draggable={false}
+          onLoad={(e) => { const w = e.currentTarget.naturalWidth, h = e.currentTarget.naturalHeight; setNat({ w, h }); onBox(startBox(w, h)) }} />
+        {box && nat && (
+          <div className="crop-box" role="group" tabIndex={0} aria-label="QR crop area" aria-describedby="crop-hint"
+            style={{ left: `${(box.x / nat.w) * 100}%`, top: `${(box.y / nat.h) * 100}%`, width: `${(box.size / nat.w) * 100}%`, height: `${(box.size / nat.h) * 100}%` }}
+            onPointerDown={(e) => drag(e, 'move')} onKeyDown={key}>
+            <span className="crop-handle" onPointerDown={(e) => drag(e, 'size')} />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
