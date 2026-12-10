@@ -47,6 +47,16 @@ export function gradYear(batch: string): string {
   return n ? String((Number(n) + 2) % 100).padStart(2, '0') : ''
 }
 
+/** Batch choices besides the round's list: nothing printed, or an alum's own batch (PG' and two digits). */
+export const NO_BATCH = 'No batch'
+export const OTHER_BATCH = 'Other'
+export const OWN_PREFIX = "PG'"
+/** an alum's own batch: anything that isn't in the round's list and isn't No batch */
+export const isOwnBatch = (batches: readonly string[], b: string) => b !== NO_BATCH && !batches.includes(b)
+export const ownBatchOk = (b: string) => /^PG'\d{2}$/.test(b)
+/** what the hoodie front shows: the graduation year's two digits, or 'none' for No batch */
+export const hoodieYear = (batch: string) => (batch === NO_BATCH ? 'none' : gradYear(batch) || '27')
+
 /** Size to start on for a product: the wanted one if it's made, else M, else the first. */
 export function fitSize(p: FormProduct, want: string): string {
   if (p.sizes.includes(want)) return want
@@ -104,7 +114,10 @@ export function lineErrors(line: Line, form: OrderForm): LineErrors {
       if (ne) e.name = ne
     }
   }
-  if (!round.print_batches.includes(line.batch)) e.batch = 'Pick the batch to print on the back'
+  if (!line.batch) e.batch = 'Pick the batch to print on the back'
+  else if (isOwnBatch(round.print_batches, line.batch)) {
+    if (!ownBatchOk(line.batch)) e.batch = "Type your batch: two digits after PG', e.g. 15"
+  }
   return e
 }
 

@@ -1,8 +1,10 @@
 // Garment preview. Polo rounds: the 3D polo (ported from the 2026-11-20 prototype, see lib/shirt3d.ts)
 // when the phone can do WebGL and the student hasn't asked for reduced motion; otherwise a 2D
 // front/back flip. Hoodie rounds use the photo-built 3D hoodie (public/hoodie3d); its photos are the thumbnails.
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { swatch } from '../lib/colours'
+import { drawHoodieFront, hoodieFrontFile } from '../lib/hoodieFront'
+import { NO_BATCH, hoodieYear } from '../lib/order'
 import type { Garment as GarmentKind } from '../lib/theme'
 
 const Shirt3D = lazy(() => import('./Shirt3D'))
@@ -47,13 +49,18 @@ const Shade = ({ id }: { id: string }) => (
 function BackPrint({ colour, printName, printBatch, top = 0 }: Omit<ArtProps, 'side'> & { top?: number }) {
   const s = swatch(colour)
   const year = printBatch.replace(/\D/g, '').slice(-2) || '26'
+  const noBatch = printBatch === NO_BATCH   // nothing printed where the batch goes
   return (
     <g transform={`translate(0 ${top})`}>
       <text x="150" y="112" textAnchor="middle" className="print-big" fill={s.ink}>MDI</text>
       <text x="150" y="128" textAnchor="middle" className="print-sub" fill={s.sub}>MANAGEMENT DEVELOPMENT INSTITUTE</text>
-      <circle cx="150" cy="170" r="27" fill="none" stroke={s.ink} strokeWidth="2.5" />
-      <text x="150" y="166" textAnchor="middle" className="print-pg" fill={s.ink}>PG'</text>
-      <text x="150" y="187" textAnchor="middle" className="print-year" fill={s.ink}>{year}</text>
+      {!noBatch && (
+        <>
+          <circle cx="150" cy="170" r="27" fill="none" stroke={s.ink} strokeWidth="2.5" />
+          <text x="150" y="166" textAnchor="middle" className="print-pg" fill={s.ink}>PG'</text>
+          <text x="150" y="187" textAnchor="middle" className="print-year" fill={s.ink}>{year}</text>
+        </>
+      )}
       <line x1="88" y1="212" x2="212" y2="212" stroke={s.sub} strokeWidth="1.5" />
       {printName && (
         <text x="150" y="240" textAnchor="middle" className="print-name" fill={s.ink} textLength={printName.length > 8 ? 150 : undefined} lengthAdjust="spacingAndGlyphs">
@@ -105,9 +112,23 @@ export const hoodieColour = (c: string): HoodieColour =>
   : /navy|blue/i.test(c) ? 'navy'
   : 'black'
 
-/** the hoodie photo itself (same file, same cache as the 3D viewer) */
-function HoodiePhoto({ side, colour }: ArtProps) {
-  return <img className="hoodie-photo" src={`${import.meta.env.BASE_URL}hoodie3d/s_tex_${hoodieColour(colour)}_${side}.png?v=27`} alt={`${colour} hoodie, ${side}`} loading="lazy" decoding="async" />
+/** the hoodie photo itself (same files, same cache as the 3D viewer); the front shows the batch's year */
+function HoodiePhoto({ side, colour, printBatch }: ArtProps) {
+  const c = hoodieColour(colour)
+  const year = hoodieYear(printBatch)
+  const file = side === 'back' ? `${import.meta.env.BASE_URL}hoodie3d/s_tex_${c}_back.png?v=28` : hoodieFrontFile(c, year)
+  const [drawnSrc, setDrawn] = useState<{ key: string; src: string } | null>(null)
+  useEffect(() => {
+    if (file) return
+    let live = true
+    drawHoodieFront(c, year).then((src) => live && setDrawn({ key: c + year, src }), () => {})
+    return () => {
+      live = false
+    }
+  }, [file, c, year])
+  // while an unusual year is drawn, show the plain photo
+  const src = file ?? (drawnSrc?.key === c + year ? drawnSrc.src : hoodieFrontFile(c, '27')!)
+  return <img className="hoodie-photo" src={src} alt={`${colour} hoodie, ${side}`} loading="lazy" decoding="async" />
 }
 
 /** The right drawing for the round's garment. */

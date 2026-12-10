@@ -154,36 +154,39 @@ function drawArt(c: CanvasRenderingContext2D, grain: HTMLCanvasElement, look: Sh
   setFont(c, '600 17px Archivo', 'expanded')
   c.fillText('MANAGEMENT DEVELOPMENT INSTITUTE', 0, 368)
   spacing(c, '0px')
-  c.strokeStyle = p.sub
-  c.lineWidth = 5
-  c.lineCap = 'round'
-  const baseY = 548
-  for (let i = 0; i < 10; i++) {
-    const x = -196 + i * 17
+  // the emblem with the batch; nothing there for No batch
+  if (look.batch !== 'No batch') {
+    c.strokeStyle = p.sub
+    c.lineWidth = 5
+    c.lineCap = 'round'
+    const baseY = 548
+    for (let i = 0; i < 10; i++) {
+      const x = -196 + i * 17
+      c.beginPath()
+      c.moveTo(x, baseY)
+      c.lineTo(x, baseY - (34 + i * 10))
+      c.stroke()
+    }
     c.beginPath()
-    c.moveTo(x, baseY)
-    c.lineTo(x, baseY - (34 + i * 10))
+    c.moveTo(-204, baseY - 30)
+    c.lineTo(-30, baseY - 132)
     c.stroke()
+    c.beginPath()
+    c.moveTo(-204, baseY)
+    c.lineTo(-30, baseY)
+    c.stroke()
+    c.strokeStyle = p.ink
+    c.lineWidth = 4
+    c.beginPath()
+    c.arc(40, 480, 104, Math.PI * 0.62, Math.PI * 2.2)
+    c.stroke()
+    c.fillStyle = p.ink
+    c.textAlign = 'left'
+    setFont(c, '700 58px Archivo', 'expanded')
+    c.fillText("PG'", 20, 470)
+    setFont(c, '900 74px Archivo', 'expanded')
+    c.fillText(year, 22, 540)
   }
-  c.beginPath()
-  c.moveTo(-204, baseY - 30)
-  c.lineTo(-30, baseY - 132)
-  c.stroke()
-  c.beginPath()
-  c.moveTo(-204, baseY)
-  c.lineTo(-30, baseY)
-  c.stroke()
-  c.strokeStyle = p.ink
-  c.lineWidth = 4
-  c.beginPath()
-  c.arc(40, 480, 104, Math.PI * 0.62, Math.PI * 2.2)
-  c.stroke()
-  c.fillStyle = p.ink
-  c.textAlign = 'left'
-  setFont(c, '700 58px Archivo', 'expanded')
-  c.fillText("PG'", 20, 470)
-  setFont(c, '900 74px Archivo', 'expanded')
-  c.fillText(year, 22, 540)
   c.strokeStyle = p.sub
   c.lineWidth = 3
   c.beginPath()

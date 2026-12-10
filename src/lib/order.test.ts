@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  batchNumeral, checkoutErrors, clearDrafts, draftKey, firstBadLine, fitSize, fitToForm, gradYear, itemCap, lineErrors, lineToCart, linesTotal, newLine, pickProduct, restoreDraft, type Draft, type Line,
+  batchNumeral, checkoutErrors, clearDrafts, draftKey, firstBadLine, fitSize, fitToForm, gradYear, hoodieYear, itemCap, lineErrors, lineToCart, linesTotal, newLine, pickProduct, restoreDraft, type Draft, type Line,
 } from './order'
 import type { FormProduct, OrderForm } from './types'
 
@@ -39,6 +39,11 @@ describe('batch numeral', () => {
     expect(gradYear("PG'25")).toBe('27')
     expect(gradYear("PG'26")).toBe('28')
     expect(gradYear('')).toBe('')
+  })
+  it("the hoodie front: an alum's year, or nothing for No batch", () => {
+    expect(hoodieYear("PG'15")).toBe('17')
+    expect(hoodieYear('No batch')).toBe('none')
+    expect(hoodieYear('')).toBe('27')
   })
 })
 
@@ -96,9 +101,13 @@ describe('item checks', () => {
     expect(lineErrors(line({ custom: true, custom_size: 'x' }), form).size).toBeTruthy()
     expect(lineErrors(line({ product_id: 'black', custom: true, custom_size: 'Chest 40' }), form).size).toMatch(/list/)
   })
-  it('flags products that left the form and batches not on the list', () => {
+  it('flags products that left the form; a batch is from the list, No batch, or PG\' and two digits', () => {
     expect(lineErrors(line({ product_id: 'gone' }), form).product).toBeTruthy()
-    expect(lineErrors(line({ batch: "PG'21" }), form).batch).toBeTruthy()
+    expect(lineErrors(line({ batch: 'No batch' }), form).batch).toBeUndefined()
+    expect(lineErrors(line({ batch: "PG'15" }), form).batch).toBeUndefined()
+    expect(lineErrors(line({ batch: "PG'" }), form).batch).toMatch(/two digits/)
+    expect(lineErrors(line({ batch: "PG'2015" }), form).batch).toMatch(/two digits/)
+    expect(lineErrors(line({ batch: '' }), form).batch).toMatch(/Pick the batch/)
   })
   it('finds the first item that needs fixing', () => {
     expect(firstBadLine([line(), line({ name: '' }), line({ size: '' })], form)).toBe(1)

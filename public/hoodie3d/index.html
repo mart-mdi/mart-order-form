@@ -66,7 +66,7 @@ const INK = { black: '#978dbd', sage: '#d9d8c7', navy: '#e4e6ea' }   // sampled 
 // sizes and depths come from stitch.py (meta: px = world units per pixel, z = depth * zscale - zoff)
 const HEIGHT = 1.6
 const qs = new URLSearchParams(location.search), EMBED = qs.has('embed')
-const V = '27'  // asset version: bump when the assets change
+const V = '28'  // asset version: bump when the assets change
 
 const meta = await (await fetch('s_meta.json?v=' + V)).json()
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src + '?v=' + V })
@@ -281,13 +281,39 @@ function sparkles(m) {
   return group
 }
 
-// the front photo says "Batch of 2027"; s_tex_%_front_26 / _28 are the same photo with the last digit redone
+// the front photo says "Batch of 2027"; s_tex_%_front_26 / _28 are the same photo with the last digit redone,
+// _none has no batch print at all (No batch), and _20 keeps "Batch of 20" for any other year: its last two
+// digits are drawn here in the print's own font (digits.png) and ink, where the photo's "27" was (meta.yy)
 const YEARS = ['26', '28']
 const fronts = {}
 function loadFront(colour, year) {
-  const key = colour + year
-  fronts[key] ??= YEARS.includes(year) && meta[colour].kind !== 'zip' ? loadImg(`s_tex_${colour}_front_${year}.png`) : load(colour).then((a) => a.front)
+  const m = meta[colour], key = colour + year
+  if (fronts[key]) return fronts[key]
+  if (m.kind === 'zip' || year === '27' || (year !== 'none' && !YEARS.includes(year) && !m.yy)) fronts[key] = load(colour).then((a) => a.front)
+  else if (year === 'none' || YEARS.includes(year)) fronts[key] = loadImg(`s_tex_${colour}_front_${year}.png`)
+  else fronts[key] = Promise.all([loadImg(`s_tex_${colour}_front_20.png`), loadImg('digits.png')]).then(([base, dg]) => drawYear(base, dg, m.yy, year))
   return fronts[key]
+}
+function drawYear(base, dg, yy, year) {
+  const c = document.createElement('canvas'); c.width = base.width; c.height = base.height
+  const g = c.getContext('2d'); g.drawImage(base, 0, 0)
+  // sheet glyphs -> texture pixels, sized by the photo's "0" (its print is a little wider than the font)
+  const sxk = yy.zw / yy.zero[0], syk = yy.h / yy.zero[1]
+  const box = (d) => yy.digits[d]
+  // lay the two digits out like the photo's "27": same left edge, same gap between them
+  const w2 = box(2)[2] * sxk, w7 = box(7)[2] * sxk
+  const left = yy.cx[0] - w2 / 2, gap = (yy.cx[1] - w7 / 2) - (yy.cx[0] + w2 / 2)
+  let x = left
+  for (const ch of year) {
+    const [sx, sy, sw, sh] = box(+ch), dw = sw * sxk, dh = sh * syk
+    const t = document.createElement('canvas'); t.width = Math.ceil(dw); t.height = Math.ceil(dh)
+    const tg = t.getContext('2d')
+    tg.drawImage(dg, sx, sy, sw, sh, 0, 0, dw, dh)
+    tg.globalCompositeOperation = 'source-in'; tg.fillStyle = yy.ink; tg.fillRect(0, 0, t.width, t.height)
+    g.globalAlpha = 0.97; g.drawImage(t, x, yy.cy - dh / 2); g.globalAlpha = 1
+    x += dw + gap
+  }
+  return c
 }
 const assets = {}
 async function load(colour) {
@@ -451,7 +477,7 @@ await document.fonts.load('800 40px Archivo').catch(() => {})
 await build()
 tick()
 window.__ready = true
-// the order form drives it: { colour: 'black'|'sage'|'navy', name, year: '26'|'27'|'28', view: 'front'|'back'|'spin' }
+// the order form drives it: { colour: 'black'|'sage'|'navy', name, year: two digits ('28' = Batch of 2028) or 'none', view: 'front'|'back'|'spin' }
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || typeof e.data !== 'object' || !e.data) return
   const d = e.data
@@ -460,7 +486,7 @@ addEventListener('message', (e) => {
     const n = d.name.toUpperCase().replace(/[^A-Z .'-]/g, '').slice(0, 12).trim()
     if (n !== name) { name = n; renameBack() }
   }
-  if (typeof d.year === 'string' && /^\d\d$/.test(d.year) && d.year !== year) { year = d.year; refront() }
+  if (typeof d.year === 'string' && /^(\d\d|none)$/.test(d.year) && d.year !== year) { year = d.year; refront() }
   if (d.view === 'front' || d.view === 'back') { controls.autoRotate = false; target = d.view === 'front' ? 0 : Math.PI }
   if (d.view === 'spin') controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches
 })

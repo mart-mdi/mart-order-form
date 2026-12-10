@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { gradYear } from '../lib/order'
+import { hoodieYear } from '../lib/order'
 import type { Garment as GarmentKind } from '../lib/theme'
 import { Garment, hoodieColour, type HoodieColour, type ShirtView } from './ShirtStage'
 
@@ -34,8 +34,8 @@ function Hoodie3D({ c3, printName, printBatch, view = 'back', label, auto = fals
   const [src] = useState(() => `${import.meta.env.BASE_URL}hoodie3d/index.html?embed=1&c=${c3}`)
   const ready = useRef(false)
   const [shown, setShown] = useState(false)
-  // year: "Batch of 20XX" on the front, two years after the batch (PG'26 → 2028)
-  const state = { colour: c3, name: printName, year: gradYear(printBatch) || '27', view: auto ? 'spin' : view }
+  // year: "Batch of 20XX" on the front, two years after the batch (PG'26 → 2028); 'none' for No batch
+  const state = { colour: c3, name: printName, year: hoodieYear(printBatch), view: auto ? 'spin' : view }
   const stateRef = useRef(state)
   stateRef.current = state
   const send = () => { if (ready.current) frame.current?.contentWindow?.postMessage(stateRef.current, window.location.origin) }

@@ -334,6 +334,9 @@ select.input { appearance: auto; }
   font-family: var(--print); font-size: 18px; letter-spacing: .14em; text-transform: uppercase; padding-right: 64px; min-height: 54px;
 }
 .input.print::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.cz-sec .choice + .field, .cz-sec .choice + .fineprint { margin-top: 12px; }
+.own-batch .own-prefix { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; font-family: var(--print); font-size: 18px; letter-spacing: .14em; }
+.own-batch .input.print { padding-left: calc(16px + 3.2em); padding-right: 16px; max-width: 10em; }
 .counter { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* ---------- items: the garment tag (chosen 2026-11-24; see DESIGN.md) ---------- */
