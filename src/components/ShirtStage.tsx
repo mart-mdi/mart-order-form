@@ -99,16 +99,15 @@ export function Polo({ side, colour, printName, printBatch }: ArtProps) {
 }
 
 /** the photographed hoodie colours (public/hoodie3d); any other colour name shows the nearest one */
-export type HoodieColour = 'black' | 'sage' | 'plum' | 'navy'
+export type HoodieColour = 'black' | 'sage' | 'navy'
 export const hoodieColour = (c: string): HoodieColour =>
   /sage|green|olive/i.test(c) ? 'sage'
-  : /plum|purple|wine|berry|magenta|mauve|violet|maroon/i.test(c) ? 'plum'
   : /navy|blue/i.test(c) ? 'navy'
   : 'black'
 
 /** the hoodie photo itself (same file, same cache as the 3D viewer) */
 function HoodiePhoto({ side, colour }: ArtProps) {
-  return <img className="hoodie-photo" src={`${import.meta.env.BASE_URL}hoodie3d/s_tex_${hoodieColour(colour)}_${side}.png?v=26`} alt={`${colour} hoodie, ${side}`} loading="lazy" decoding="async" />
+  return <img className="hoodie-photo" src={`${import.meta.env.BASE_URL}hoodie3d/s_tex_${hoodieColour(colour)}_${side}.png?v=27`} alt={`${colour} hoodie, ${side}`} loading="lazy" decoding="async" />
 }
 
 /** The right drawing for the round's garment. */

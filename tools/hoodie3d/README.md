@@ -28,7 +28,7 @@ Then copy the `s_tex_*.png` and `s_depth_*.png` files into `public/hoodie3d/`. R
 scripts on the files in this folder gives exactly what is in `public/hoodie3d/` (checked
 2026-12-10, pixel for pixel).
 
-**Don't overwrite `public/hoodie3d/s_meta.json`.** It also holds plum and navy, which these
+**Don't overwrite `public/hoodie3d/s_meta.json`.** It also holds navy, which these
 scripts don't make. Copy only the `black` and `sage` entries across:
 
 ```sh
@@ -40,7 +40,7 @@ When any file in `public/hoodie3d/` changes, bump `const V = '…'` near the top
 
 ## Not built here
 
-- **Plum, navy, and the 2026 / 2028 fronts** (`s_tex_*_front_26.png`, `_28.png`) came in MART PRs
+- **Navy, and the 2026 / 2028 fronts** (`s_tex_*_front_26.png`, `_28.png`) came in MART PRs
   #1 to #3. Their source photos and scripts aren't in this repo. Ask whoever made them to add the
   sources here too.
 - **Adding a colour:** put `raw_<colour>_front.png` and `raw_<colour>_back.png` here (plain
