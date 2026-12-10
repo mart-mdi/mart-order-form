@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { gradYear } from '../lib/order'
 import type { Garment as GarmentKind } from '../lib/theme'
-import { Garment, type ShirtView } from './ShirtStage'
+import { Garment, hoodieColour, type HoodieColour, type ShirtView } from './ShirtStage'
 
 const face = (v: ShirtView) => (v === 'back' ? 180 : 0)
 /** the angle nearest `near` that shows `deg` (mod 360) */
@@ -22,25 +22,18 @@ type Props = {
   auto?: boolean
 }
 
-/** the 3D hoodie exists for the colours that were photographed; anything else keeps the drawn card */
-type C3 = 'black' | 'sage' | 'plum' | 'navy'
-const hoodie3dColour = (c: string): C3 | null =>
-  /black/i.test(c) ? 'black'
-  : /sage/i.test(c) ? 'sage'
-  : /plum|purple|wine|berry|magenta|mauve|violet|maroon/i.test(c) ? 'plum'
-  : /navy|blue/i.test(c) ? 'navy'
-  : null
-
 export default function SpinGarment(p: Props) {
-  const c3 = p.garment === 'hoodie' ? hoodie3dColour(p.colour) : null
-  return c3 ? <Hoodie3D {...p} c3={c3} /> : <CardSpin {...p} />
+  if (p.garment !== 'hoodie') return <CardSpin {...p} />
+  // no colour yet (products still loading): an empty stage, so nothing else flashes up first
+  return p.colour ? <Hoodie3D {...p} c3={hoodieColour(p.colour)} /> : <div className="gspin g3d" role="img" aria-label={p.label} />
 }
 
 /** the photo-built 3D hoodie (public/hoodie3d), in a frame; the form tells it colour, name and side */
-function Hoodie3D({ c3, printName, printBatch, view = 'back', label, auto = false }: Props & { c3: C3 }) {
+function Hoodie3D({ c3, printName, printBatch, view = 'back', label, auto = false }: Props & { c3: HoodieColour }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [src] = useState(() => `${import.meta.env.BASE_URL}hoodie3d/index.html?embed=1&c=${c3}`)
   const ready = useRef(false)
+  const [shown, setShown] = useState(false)
   // year: "Batch of 20XX" on the front, two years after the batch (PG'26 → 2028)
   const state = { colour: c3, name: printName, year: gradYear(printBatch) || '27', view: auto ? 'spin' : view }
   const stateRef = useRef(state)
@@ -48,14 +41,14 @@ function Hoodie3D({ c3, printName, printBatch, view = 'back', label, auto = fals
   const send = () => { if (ready.current) frame.current?.contentWindow?.postMessage(stateRef.current, window.location.origin) }
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.hoodieReady) { ready.current = true; send() }
+      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.hoodieReady) { ready.current = true; send(); setShown(true) }
     }
     window.addEventListener('message', onMsg)
     return () => window.removeEventListener('message', onMsg)
   }, [])
   useEffect(send, [c3, printName, printBatch, view, auto])
   return (
-    <div className="gspin g3d" role="img" aria-label={label}>
+    <div className={`gspin g3d${shown ? ' on' : ''}`} role="img" aria-label={label}>
       <iframe ref={frame} src={src} title={label || '3D hoodie'} tabIndex={-1} />
     </div>
   )

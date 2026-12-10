@@ -25,13 +25,6 @@ const KNOWN: Record<string, Swatch> = {
   plum: { base: '#7d4162', ink: '#dea595', sub: '#c99487' },
 }
 
-/** Print colour on the winter hoodie: the design sheet prints lavender on black, sky blue on brown and cream. */
-export function hoodieInk(colour: string): string {
-  const c = colour.trim().toLowerCase()
-  if (c === 'black') return '#a9a7f2'
-  return swatch(colour).ink
-}
-
 export function swatch(colour: string): Swatch {
   const c = colour.trim().toLowerCase()
   return KNOWN[c] ?? (c.includes('sage') ? KNOWN.sage : { base: '#9aa1ad', ink: '#ffffff', sub: '#e6e8ec' })
