@@ -1,0 +1,6 @@
+# build output: copy the s_* files into public/hoodie3d (see README)
+tex_*.png
+depth_*.png
+s_*.png
+meta.json
+s_meta.json

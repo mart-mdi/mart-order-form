@@ -31,7 +31,6 @@ body { background: var(--paper); }
 .app { background: radial-gradient(90% 60% at 50% 0%, #221f4a 0%, var(--paper) 70%) fixed; min-height: 100svh; }
 .topbar { background: color-mix(in srgb, var(--paper) 78%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .topbar .wordmark { font-family: var(--display); font-weight: 900; letter-spacing: -.02em; }
-.hd-word { font-family: 'Unbounded', sans-serif !important; font-weight: 900 !important; }
 
 /* buttons and controls: glossy pills */
 .btn { border-radius: 999px; font-family: var(--display); font-weight: 700; letter-spacing: 0; text-transform: none; }
@@ -124,7 +123,8 @@ h2.cz-h { margin: 0 0 14px; }
   padding: 10px 14px 10px 10px; border-radius: 18px; background: var(--card-2); border: 1px solid var(--line); }
 /* a light tile behind the drawn garment, so black and navy ones don't vanish into the dark card */
 .bag-mini { grid-area: mini; width: 52px; height: 56px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #ecebf4, #b8b7cc); }
-.bag-mini svg { width: 100%; height: 100%; }
+.bag-mini svg, .bag-mini img { width: 100%; height: 100%; }
+.bag-mini img { object-fit: contain; padding: 3px; }
 .bag-text { grid-area: text; display: grid; }
 .bag-text small { color: var(--muted); }
 .bag-price { grid-area: price; font: 700 14px var(--display); }
@@ -297,6 +297,9 @@ h2.cz-h { margin: 0 0 14px; }
 /* the 3D hoodie: a frame drawn by three.js; it handles its own dragging */
 .gspin.g3d { cursor: default; perspective: none; }
 .gspin.g3d iframe { position: absolute; inset: -8% -10%; width: 120%; height: 116%; border: 0; background: transparent; color-scheme: normal; }
+/* hidden until three.js has drawn the hoodie, then faded in: no blank frame, no pop */
+.gspin.g3d iframe { opacity: 0; transition: opacity .45s var(--ease-out, ease-out); }
+.gspin.g3d.on iframe { opacity: 1; }
 /* on a laptop the overspill read as zoomed in (the hood ran into the title): keep the whole hoodie inside its box */
 @media (min-width: 900px) { .gspin.g3d iframe { inset: 4% 0 auto; width: 100%; height: 90%; } }
 

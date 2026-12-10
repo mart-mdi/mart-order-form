@@ -1,9 +1,8 @@
 // Garment preview. Polo rounds: the 3D polo (ported from the 2026-11-20 prototype, see lib/shirt3d.ts)
 // when the phone can do WebGL and the student hasn't asked for reduced motion; otherwise a 2D
-// front/back flip. Hoodie rounds: the 2D hoodie for now (a 3D hoodie model comes later, same props).
+// front/back flip. Hoodie rounds use the photo-built 3D hoodie (public/hoodie3d); its photos are the thumbnails.
 import { lazy, Suspense, useState } from 'react'
-import { hoodieInk, swatch } from '../lib/colours'
-import { gradYear } from '../lib/order'
+import { swatch } from '../lib/colours'
 import type { Garment as GarmentKind } from '../lib/theme'
 
 const Shirt3D = lazy(() => import('./Shirt3D'))
@@ -99,64 +98,22 @@ export function Polo({ side, colour, printName, printBatch }: ArtProps) {
   )
 }
 
-// Oversized hoodie in the same 300 x 320 box, after the 2026-11-27 design sheet: dropped shoulders,
-// long sleeves with ribbed cuffs, ribbed hem. Back: "mandevian" across the shoulders, the name under a rule.
-// Front: MDI GURGAON on the chest, the batch year stacked large at the lower left.
-// shortcut: the lettering is a font stand-in, swap in the real artwork (SVG/PNG) when it arrives.
-const HOODIE =
-  'M98 50 L44 64 Q26 72 22 96 L10 262 Q26 274 50 268 L60 162 L60 284 Q150 296 240 284 L240 162 L250 268 Q274 274 290 262 L278 96 Q274 72 256 64 L202 50 Z'
+/** the photographed hoodie colours (public/hoodie3d); any other colour name shows the nearest one */
+export type HoodieColour = 'black' | 'sage' | 'plum' | 'navy'
+export const hoodieColour = (c: string): HoodieColour =>
+  /sage|green|olive/i.test(c) ? 'sage'
+  : /plum|purple|wine|berry|magenta|mauve|violet|maroon/i.test(c) ? 'plum'
+  : /navy|blue/i.test(c) ? 'navy'
+  : 'black'
 
-export function Hoodie({ side, colour, printName, printBatch }: ArtProps) {
-  const s = swatch(colour)
-  const ink = hoodieInk(colour)
-  const shade = `shade-hoodie-${side}`
-  const rib = 'rgba(0,0,0,.18)'
-  const year = gradYear(printBatch) || '27'
-  return (
-    <svg viewBox="0 0 300 320" className="polo hoodie" role="img" aria-label={`${colour} hoodie, ${side}`}>
-      <Shade id={shade} />
-      <path d={HOODIE} fill={s.base} stroke="rgba(0,0,0,.3)" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d={HOODIE} fill={`url(#${shade})`} />
-      <path d="M12 246 L52 252 L50 268 Q26 274 10 262 Z" fill={rib} />
-      <path d="M288 246 L248 252 L250 268 Q274 274 290 262 Z" fill={rib} />
-      <path d="M60 268 Q150 280 240 268 L240 284 Q150 296 60 284 Z" fill={rib} />
-      <path d="M60 162 L60 120 M240 162 L240 120" stroke="rgba(0,0,0,.14)" strokeWidth="1.5" />
-      {side === 'front' ? (
-        <g>
-          {/* hood rim and opening */}
-          <path d="M100 56 Q96 10 150 6 Q204 10 200 56 Q190 72 178 68 Q150 26 122 68 Q110 72 100 56 Z" fill={s.base} stroke="rgba(0,0,0,.3)" strokeWidth="1.5" />
-          <path d="M122 68 Q150 26 178 68 Q150 92 122 68 Z" fill="rgba(0,0,0,.4)" />
-          <text x="196" y="104" textAnchor="middle" className="hd-chest" fill={ink}>MDI</text>
-          <text x="196" y="111" textAnchor="middle" className="hd-chest-sub" fill={ink}>GURGAON</text>
-          <text x="72" y="190" className="hd-tiny" fill={ink}>Future is us :)</text>
-          <text x="70" y="226" className="hd-year" fill={ink}>20</text>
-          <text x="70" y="262" className="hd-year" fill={ink}>{year}</text>
-          <circle cx="104" cy="232" r="22" fill="none" stroke={ink} strokeOpacity=".35" strokeWidth="2" />
-          <text x="86" y="276" className="hd-tiny" fill={ink}>batch</text>
-        </g>
-      ) : (
-        <g>
-          {/* the hood lying on the back */}
-          <path d="M100 52 Q96 4 150 2 Q204 4 200 52 Q196 96 150 104 Q104 96 100 52 Z" fill={s.base} stroke="rgba(0,0,0,.3)" strokeWidth="1.5" />
-          <path d="M100 52 Q96 4 150 2 Q204 4 200 52 Q196 96 150 104 Q104 96 100 52 Z" fill={`url(#${shade})`} />
-          <text x="150" y="146" textAnchor="middle" className="hd-word" fill={ink} transform="skewX(-12) translate(31 0)">mandevian</text>
-          <line x1="104" y1="156" x2="196" y2="156" stroke={ink} strokeWidth="1.5" />
-          {printName && (
-            <text x="150" y="172" textAnchor="middle" className="hd-name" fill={ink} textLength={printName.length > 9 ? 120 : undefined} lengthAdjust="spacingAndGlyphs">
-              + {printName} +
-            </text>
-          )}
-          <circle cx="92" cy="122" r="4" fill="none" stroke={ink} strokeWidth="1.2" />
-          <circle cx="212" cy="168" r="4" fill="none" stroke={ink} strokeWidth="1.2" />
-        </g>
-      )}
-    </svg>
-  )
+/** the hoodie photo itself (same file, same cache as the 3D viewer) */
+function HoodiePhoto({ side, colour }: ArtProps) {
+  return <img className="hoodie-photo" src={`${import.meta.env.BASE_URL}hoodie3d/s_tex_${hoodieColour(colour)}_${side}.png?v=26`} alt={`${colour} hoodie, ${side}`} loading="lazy" decoding="async" />
 }
 
 /** The right drawing for the round's garment. */
 export function Garment({ garment = 'polo', ...p }: ArtProps & { garment?: GarmentKind }) {
-  return garment === 'hoodie' ? <Hoodie {...p} /> : <Polo {...p} />
+  return garment === 'hoodie' ? <HoodiePhoto {...p} /> : <Polo {...p} />
 }
 
 export default function ShirtStage({ compact, garment = 'polo', ...p }: Props) {

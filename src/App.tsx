@@ -48,12 +48,13 @@ function Shell({ api }: { api: Api }) {
   const [error, setError] = useState<string | null>(() => readRedirectError())
   const [tab, setTab] = useState<Tab>(readTab)
   const [placed, setPlaced] = useState<{ r: SubmitResult; first?: Line; colour: string } | null>(null)
-  const [look, setLook] = useState<ThemeId>('tees')
+  // null until the round's look is known, so a new device never flashes the other round's page first
+  const [look, setLook] = useState<ThemeId | null>(null)
   const theme: Theme = resolveTheme(look)
   useEffect(() => applySkin(theme), [theme])
 
   // The round's look (set by MART super admins). Known before sign-in, so the sign-in page matches.
-  const reloadLook = useCallback(() => api.getLook().then(setLook, () => undefined), [api])
+  const reloadLook = useCallback(() => api.getLook().then(setLook, () => setLook((l) => l ?? 'tees')), [api])
 
   const refresh = useCallback(async () => {
     try {
@@ -100,7 +101,7 @@ function Shell({ api }: { api: Api }) {
     window.scrollTo(0, 0)
   }
 
-  const page = user === undefined ? 'boot' : !user ? 'login' : 'app'
+  const page = user === undefined || !look ? 'boot' : !user ? 'login' : 'app'
 
   return (
     <ThemeCtx.Provider value={theme}>

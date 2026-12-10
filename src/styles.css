@@ -807,14 +807,6 @@ h2 { font-size: 30px; }
 .ticker i { background: #000; border-radius: 0; transform: rotate(45deg); width: 9px; height: 9px; box-shadow: none; }
 @media (min-width: 900px) { .hero { font-size: min(12vw, 23vh, 210px); } .closed .hero { font-size: min(9vw, 19vh, 160px); } .login, .closed { padding-top: var(--s5); } }
 
-/* hoodie print faces (stand-ins for the real artwork) */
-.hd-word { font: 900 46px var(--display); letter-spacing: -.01em; }
-.hd-name { font: 10px var(--print); letter-spacing: .14em; }
-.hd-chest { font: 900 13px var(--display); }
-.hd-chest-sub { font: 700 4px var(--body); letter-spacing: .1em; }
-.hd-tiny { font: 600 7px var(--body); }
-.hd-year { font: italic 900 40px var(--display); letter-spacing: -.02em; }
-
 /* the cream tag keeps its own card-stock colours under the drop's dark controls */
 .item-tag .opt > span { background: transparent; border-color: #d9d3c8; color: #111; }
 .item-tag .opt input:checked + span { background: #111; color: #f3eee4; border-color: #111; }
