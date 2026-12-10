@@ -4,7 +4,7 @@ import SpinGarment from '../components/SpinGarment'
 import Snow from '../components/Snow'
 import { Choice, Field, Sheet, useFileUrl, useToast } from '../components/ui'
 import { swatch } from '../lib/colours'
-import { itemCap, lineErrors, linesTotal, newLine, pickProduct, type Draft, type Line, type LineErrors } from '../lib/order'
+import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, isOwnBatch, itemCap, lineErrors, linesTotal, newLine, pickProduct, type Draft, type Line, type LineErrors } from '../lib/order'
 import { useTheme } from '../lib/theme'
 import type { OrderForm } from '../lib/types'
 import { cleanPrintName, customSizeError, inr } from '../lib/validate'
@@ -40,7 +40,9 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   const [sheet, setSheet] = useState<'bag' | 'size' | 'photo' | null>(null)
   const photo = useFileUrl('form-assets', product?.photo_paths[0])
   const nameIn = useRef<HTMLInputElement>(null)
+  const ownIn = useRef<HTMLInputElement>(null)
   const errs = shown ? lineErrors(wip, form) : {}
+  const ownBatch = isOwnBatch(round.print_batches, wip.batch) && wip.batch !== ''
   const full = !editing && bag.length >= cap
 
   if (!form.products.length) {
@@ -177,7 +179,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
 
         <section className="cz-sec" id="pane-Name" role="tabpanel" aria-labelledby="tab-Name" data-on={tab === 'Name'}>
           <Field label={<span className="cz-h">Name on the back</span>} error={errs.name}
-            hint={wip.no_name ? 'Only the batch will be printed.' : `Letters, spaces, . ' and - · up to ${round.name_max}`}
+            hint={wip.no_name ? (wip.batch === NO_BATCH ? 'No name and no batch: nothing printed for you.' : 'Only the batch will be printed.') : `Letters, spaces, . ' and - · up to ${round.name_max}`}
             aside={
               <label className="switch">
                 <input type="checkbox" checked={wip.no_name} onChange={(e) => { const on = e.target.checked; edit((l) => ({ ...l, no_name: on })); setView('back') }} />
@@ -197,8 +199,30 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
         </section>
 
         <section className="cz-sec" id="pane-Batch" role="tabpanel" aria-labelledby="tab-Batch" data-on={tab === 'Batch'}>
-          <Choice legend={<span className="cz-h">Batch on the back</span>} variant="chips" options={round.print_batches} value={wip.batch} error={errs.batch}
-            onChange={(b) => { edit((l) => ({ ...l, batch: b })); setView(batchSide) }} />
+          <Choice legend={<span className="cz-h">Batch on the {batchSide}</span>} variant="chips"
+            options={[...round.print_batches, NO_BATCH, OTHER_BATCH]} value={ownBatch ? OTHER_BATCH : wip.batch}
+            error={ownBatch ? null : errs.batch}
+            onChange={(b) => {
+              // Other: an alum's own batch, typed below (keeps one typed before)
+              const next = b === OTHER_BATCH ? (ownBatch ? wip.batch : OWN_PREFIX) : b
+              edit((l) => ({ ...l, batch: next })); setView(batchSide)
+              if (b === OTHER_BATCH) requestAnimationFrame(() => ownIn.current?.focus())
+            }} />
+          {wip.batch === NO_BATCH && <p className="fineprint" style={{ margin: 0 }}>Nothing is printed where the batch goes.</p>}
+          {ownBatch && (
+            <Field label="Your batch" error={errs.batch} hint="Two digits, e.g. 15 for PG'15">
+              {(a) => (
+                <div className="print-wrap own-batch">
+                  <span className="own-prefix" aria-hidden="true">{OWN_PREFIX}</span>
+                  <input {...a} ref={ownIn} className="input print" inputMode="numeric" autoComplete="off" maxLength={2} placeholder="15"
+                    aria-label="Your batch year, two digits after PG'"
+                    value={wip.batch.slice(OWN_PREFIX.length)}
+                    onFocus={() => setView(batchSide)}
+                    onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 2); edit((l) => ({ ...l, batch: OWN_PREFIX + v })) }} />
+                </div>
+              )}
+            </Field>
+          )}
         </section>
 
         <div className="cz-cta">

@@ -1,7 +1,7 @@
 // `npm run dev:demo`: an in-memory backend with made-up data, for trying the form without
 // accounts. Applies the same rules as submit_order() so errors look real. Not in the production bundle.
 import type { Api } from './api'
-import { clearDrafts } from './order'
+import { NO_BATCH, clearDrafts, ownBatchOk } from './order'
 import type { AdminQr, AdminRound, MyOrder, OrderForm, PaymentStatus } from './types'
 import { detailsErrors, normalisePhone, normaliseRoll, normaliseTxn, printNameError, sizeOk, txnError } from './validate'
 
@@ -148,7 +148,7 @@ export function createDemoApi(): Api {
       items.forEach((it, i) => {
         const p = cur().find((x) => x.id === it.product_id && x.form.shown) ?? fail(`Item ${i + 1}: this product is not on the form`)
         if (!sizeOk({ ...p, ...p.form }, it.size)) fail(`Item ${i + 1}: pick a size from the list`)
-        if (!round.print_batches.includes(it.print_batch)) fail(`Item ${i + 1}: pick the batch to print`)
+        if (!(round.print_batches.includes(it.print_batch) || it.print_batch === NO_BATCH || ownBatchOk(it.print_batch))) fail(`Item ${i + 1}: pick the batch to print`)
         if (it.print_name && printNameError(it.print_name, round.name_max)) fail(`Item ${i + 1}: name on the back can have letters, spaces, . ' - (max ${round.name_max})`)
       })
       const qr = qrs.find((q) => q.id === payment.qr_id && (q.active || (q.deactivated_at && Date.now() - Date.parse(q.deactivated_at) < 7.2e6)))
