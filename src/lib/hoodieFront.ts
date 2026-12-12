@@ -4,7 +4,7 @@
  * draws its last two digits on the "Batch of 20" photo, in the print's font (digits.png) and ink.
  */
 const DIR = `${import.meta.env.BASE_URL}hoodie3d/`
-const V = '29'
+const V = '30'
 type YY = { ink: string; h: number; zw: number; cy: number; cx: [number, number]; digits: [number, number, number, number][]; zero: [number, number] }
 
 /** a ready file for this colour and year, or null when the year has to be drawn */

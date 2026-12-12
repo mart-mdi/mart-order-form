@@ -123,7 +123,7 @@ function HoodiePhoto({ side, colour, printBatch, zip }: ArtProps) {
   const c = hoodieLook(colour, zip)
   const year = hoodieYear(printBatch)
   // the zip hoodie's back is the pullover's
-  const file = side === 'back' ? `${import.meta.env.BASE_URL}hoodie3d/s_tex_${hoodieColour(colour)}_back.png?v=29` : hoodieFrontFile(c, year)
+  const file = side === 'back' ? `${import.meta.env.BASE_URL}hoodie3d/s_tex_${hoodieColour(colour)}_back.png?v=30` : hoodieFrontFile(c, year)
   const [drawnSrc, setDrawn] = useState<{ key: string; src: string } | null>(null)
   useEffect(() => {
     if (file) return

@@ -173,6 +173,9 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             <Choice legend={<span className="cz-h">Style</span>} variant="chips" options={styles} value={style ?? ''}
               onChange={chooseStyle} />
             {style && <p className="fineprint" style={{ margin: '12px 0 0' }}>{optionsNote(colourOptions.length)}: {colourOptions.map((p) => p.colour).join(', ')}.</p>}
+            {(styles.includes('Zipper') || styles.includes('No zipper')) && (
+              <p className="fineprint" style={{ margin: '6px 0 0' }}>Both the zipper and no-zipper hoodies have pockets.</p>
+            )}
           </section>
         )}
 
