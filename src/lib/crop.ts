@@ -19,9 +19,10 @@ export function clampBox(b: Box, w: number, h: number): Box {
   }
 }
 
-/** starting box: centred, 80% of the short side */
+/** starting box: centred, 80% of the short side; a (near-)square image is usually a QR already cut
+ *  to the code, so it starts whole (cutting 10% off each edge would cut into the code) */
 export const startBox = (w: number, h: number): Box => {
-  const size = Math.round(Math.min(w, h) * 0.8)
+  const size = Math.round(Math.min(w, h) * (Math.max(w, h) <= Math.min(w, h) * 1.1 ? 1 : 0.8))
   return clampBox({ x: (w - size) / 2, y: (h - size) / 2, size }, w, h)
 }
 

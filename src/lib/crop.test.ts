@@ -15,5 +15,8 @@ describe('clampBox', () => {
 describe('startBox', () => {
   it('is centred, 80% of the short side', () => {
     expect(startBox(1080, 2400)).toEqual({ x: 108, y: 768, size: 864 })
+    // a square QR image starts whole, so its edges and quiet zone aren't cut off
+    expect(startBox(540, 540)).toEqual({ x: 0, y: 0, size: 540 })
+    expect(startBox(770, 760)).toEqual({ x: 5, y: 0, size: 760 })
   })
 })
