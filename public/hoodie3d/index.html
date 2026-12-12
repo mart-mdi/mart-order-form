@@ -68,7 +68,7 @@ const INK = { black: '#978dbd', sage: '#d9d8c7', navy: '#e4e6ea' }   // sampled 
 // sizes and depths come from stitch.py (meta: px = world units per pixel, z = depth * zscale - zoff)
 const HEIGHT = 1.6
 const qs = new URLSearchParams(location.search), EMBED = qs.has('embed')
-const V = '30'  // asset version: bump when the assets change
+const V = '31'  // asset version: bump when the assets change
 
 const meta = await (await fetch('s_meta.json?v=' + V)).json()
 // the zip hoodie (black_zip, sage_zip) is its pullover with the zipper and pockets drawn on the front
