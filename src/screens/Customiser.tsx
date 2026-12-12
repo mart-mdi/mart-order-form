@@ -149,6 +149,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             <button key={v} type="button" className="pill" aria-pressed={view === v} onClick={() => setView(v)}>{v === 'front' ? 'Front' : 'Back'}</button>
           ))}
         </div>
+        {theme.samples && <p className="cz-samples">{theme.samples}</p>}
         <p className="cz-hint" aria-hidden="true">Drag to spin <span>↻</span></p>
         <button type="button" className="bag-btn" key={bump} onClick={() => setSheet('bag')} aria-label={`Bag, ${bag.length} ${bag.length === 1 ? 'item' : 'items'}`}>
           Bag <b>{bag.length}</b>
@@ -174,7 +175,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
               onChange={chooseStyle} />
             {style && <p className="fineprint" style={{ margin: '12px 0 0' }}>{optionsNote(colourOptions.length)}: {colourOptions.map((p) => p.colour).join(', ')}.</p>}
             {(styles.includes('Zipper') || styles.includes('No zipper')) && (
-              <p className="fineprint" style={{ margin: '6px 0 0' }}>Both the zipper and no-zipper hoodies have pockets.</p>
+              <p className="fineprint" style={{ margin: '6px 0 0' }}>Both the zipper and no-zipper hoodies have pockets on the sides.</p>
             )}
           </section>
         )}

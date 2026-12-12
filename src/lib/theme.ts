@@ -24,6 +24,8 @@ export interface Theme {
   /** falling snow behind the shirt and the sign-in page */
   snow: boolean
   closedLede: string
+  /** where students can see the real thing, shown on the stage beside the garment */
+  samples?: string
 }
 
 export const THEMES: Record<ThemeId, Theme> = {
@@ -56,6 +58,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     sizeHelp: 'Hoodies are a relaxed fit. Take your usual size, or one up if you wear layers underneath.',
     snow: true,
     closedLede: 'No hoodie round is open right now. Watch the MART group for the next one.',
+    samples: 'Samples are available at Chaitanya Hostel Reception.',
   },
 }
 
