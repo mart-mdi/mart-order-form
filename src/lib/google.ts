@@ -33,11 +33,6 @@ async function sha256hex(s: string): Promise<string> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** `?guest` in the URL drops the MDI-only account filter, for guest testers MART has added in the
- * database (form_guests). Anyone else still gets refused at sign-up. */
-export const GUEST_SIGNIN = new URLSearchParams(window.location.search).has('guest')
-export const HD = GUEST_SIGNIN ? undefined : 'mdi.ac.in'
-
 /** Draws Google's button into `el`. `onToken` gets the ID token and the raw nonce for Supabase. */
 export async function renderGoogleButton(el: HTMLElement, onToken: (token: string, nonce: string) => void) {
   const g = await load()
@@ -46,7 +41,7 @@ export async function renderGoogleButton(el: HTMLElement, onToken: (token: strin
   g.accounts.id.initialize({
     client_id: CLIENT_ID,
     nonce: await sha256hex(nonce),
-    hd: HD,
+    // no hd filter: guest testers (form_guests) use Gmail; the database refuses anyone else at sign-up
     ux_mode: 'popup',
     callback: (r: { credential: string }) => onToken(r.credential, nonce),
   })

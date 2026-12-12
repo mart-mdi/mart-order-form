@@ -1,7 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Api } from './api'
 import { clearDrafts } from './order'
-import { HD } from './google'
 import { resolveTheme } from './theme'
 import type { AdminState, MyOrder, OrderForm, SubmitResult } from './types'
 
@@ -46,7 +45,7 @@ export function createSupabaseApi(): Api {
       const redirectTo = window.location.origin + import.meta.env.BASE_URL
       const { error } = await sb.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo, queryParams: { ...(HD && { hd: HD }), prompt: 'select_account' } },
+        options: { redirectTo, queryParams: { prompt: 'select_account' } },
       })
       if (error) throw error
     },
