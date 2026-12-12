@@ -251,7 +251,9 @@ for c in ["black", "sage"]:
                         "topY": round((HT / 2 - top_row) * PX, 4),
                         "cx": round((cx - W / 2) * PX, 4), "hw": round(hw * PX, 4)},
                # world x of the side's middle (left side) for every pixel row, so decals can follow it
-               "sideX": [round((np.where(U[r])[0].min() - K - W / 2) * PX, 4) if U[r].any() else None for r in range(HT)], "ink": "#%02x%02x%02x" % tuple(int(v) for v in ink), "sideT": T, "sideK": K * PX}
+               "sideX": [round((np.where(U[r])[0].min() - K - W / 2) * PX, 4) if U[r].any() else None for r in range(HT)],
+               # and the right side (world +x, the wearer's left arm), where the sleeve stars go
+               "sideXR": [round((np.where(U[r])[0].max() + K - W / 2) * PX, 4) if U[r].any() else None for r in range(HT)], "ink": "#%02x%02x%02x" % tuple(int(v) for v in ink), "sideT": T, "sideK": K * PX}
     print(c, W, HT)
 
 json.dump(meta, open(f"{OUT}/s_meta.json", "w"))

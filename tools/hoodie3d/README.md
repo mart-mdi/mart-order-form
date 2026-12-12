@@ -10,6 +10,7 @@ This folder holds the source photos and the two scripts that make those textures
 |---|---|
 | `tools/hoodie3d/raw_<colour>_<side>.png` | Source product photos (black and sage, front and back) |
 | `tools/hoodie3d/prep.py` | Cuts out the background, blanks "YOUR TEXT" on the back, makes a rough depth map. Writes `tex_*`, `depth_*`, `meta.json` |
+| `tools/hoodie3d/zip.py` | The zip hoodie: draws the zipper and pockets on the black and sage fronts (every year version). Writes `s_tex_<c>_zip_front*.png` into `public/hoodie3d/`; `s_meta.json`'s `black_zip` / `sage_zip` entries borrow everything else from the pullover |
 | `tools/hoodie3d/stitch.py` | Puts front and back on one shared outline so they join at the sides, finds the cuffs, makes the final depth. Writes `s_tex_*`, `s_depth_*`, `s_meta.json` |
 | `public/hoodie3d/` | What the site serves: the viewer, three.js, and the `s_*` files |
 | `public/hoodie3d/index.html` | The viewer: shape (hood, sleeves, cuffs), lighting, colour change, name and batch year |

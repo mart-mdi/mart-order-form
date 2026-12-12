@@ -40,6 +40,8 @@
   <div class="group" role="group" aria-label="Colour">
     <button type="button" data-colour="black" aria-pressed="true"><span class="sw" style="background:#1b1b1b"></span>Black</button>
     <button type="button" data-colour="sage" aria-pressed="false"><span class="sw" style="background:#7e8677"></span>Sage</button>
+    <button type="button" data-colour="black_zip" aria-pressed="false"><span class="sw" style="background:#1b1b1b"></span>Black zip</button>
+    <button type="button" data-colour="sage_zip" aria-pressed="false"><span class="sw" style="background:#7e8677"></span>Sage zip</button>
     <button type="button" data-colour="navy" aria-pressed="false"><span class="sw" style="background:#14242f"></span>Navy</button>
   </div>
   <div class="group" role="group" aria-label="View">
@@ -66,9 +68,12 @@ const INK = { black: '#978dbd', sage: '#d9d8c7', navy: '#e4e6ea' }   // sampled 
 // sizes and depths come from stitch.py (meta: px = world units per pixel, z = depth * zscale - zoff)
 const HEIGHT = 1.6
 const qs = new URLSearchParams(location.search), EMBED = qs.has('embed')
-const V = '28'  // asset version: bump when the assets change
+const V = '29'  // asset version: bump when the assets change
 
 const meta = await (await fetch('s_meta.json?v=' + V)).json()
+// the zip hoodie (black_zip, sage_zip) is its pullover with the zipper and pockets drawn on the front
+// (tools/hoodie3d/zip.py): same shape, back, prints and year layout, so it borrows all of those
+for (const [k, v] of Object.entries(meta)) if (v.base) meta[k] = { ...meta[v.base], ...v, depth: v.base, back: v.base }
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src + '?v=' + V })
 
 const stage = document.getElementById('stage')
@@ -209,75 +214,87 @@ function backCanvas(img, m, colour, name) {
     g.font = `800 ${px}px Archivo, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'
     let size = px
     while (g.measureText(name).width > n.maxw * c.width && size > 8) { size -= 1; g.font = `800 ${size}px Archivo, sans-serif` }
-    g.fillStyle = INK[colour]; g.globalAlpha = 0.95
+    g.fillStyle = INK[m.base || colour]; g.globalAlpha = 0.95
     g.fillText(name, n.x * c.width, n.y * c.height)
   }
   return c
 }
 
-// sleeve sparkles: decals on the curved side of the sleeve, where the turned-sideways photo shows them.
-// The side's cross-section is a quarter-ellipse each way from its middle (half-depth sideT, inset sideK).
+// a four-point sparkle, for the sparks thrown off when the colour changes
 function sparkleTexture(ink) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 400
   const g = c.getContext('2d'); g.fillStyle = ink
-  // four points, the vertical ones longer, sides curved in hard (as on the sleeve in the product photo)
-  const cx = 128, cy = 200, P = [[0, -196], [122, 0], [0, 196], [-122, 0]]
-  g.beginPath(); g.moveTo(cx + P[0][0], cy + P[0][1])
-  for (let i = 0; i < 4; i++) {
-    const [nx, ny] = P[(i + 1) % 4]
-    g.quadraticCurveTo(cx + Math.sign(P[i][0] + nx) * 14, cy + Math.sign(P[i][1] + ny) * 14, cx + nx, cy + ny)
-  }
-  g.fill()
+  starPath(g, 128, 200, [196, 122, 196, 122], 0, 14); g.fill()
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy()
   return t
 }
+// a four-point star: tips up/right/down/left of (cx, cy). Each side is a curve that leaves its tip along the
+// tip's own axis (k: how far, so the points stay needle-thin) and swings in towards the centre (pinch).
+function starPath(g, cx, cy, [up, right, down, left], k, pinch, rot = 0) {
+  const P = [[0, -up], [right, 0], [0, down], [-left, 0]]
+  const c = Math.cos(rot), s = Math.sin(rot), T = ([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]
+  g.beginPath(); g.moveTo(...T(P[0]))
+  for (let i = 0; i < 4; i++) {
+    const a = P[i], b = P[(i + 1) % 4]
+    const q = [Math.sign(a[0] + b[0]) * pinch, Math.sign(a[1] + b[1]) * pinch]
+    g.bezierCurveTo(...T([a[0] * k + q[0], a[1] * k + q[1]]), ...T([b[0] * k + q[0], b[1] * k + q[1]]), ...T(b))
+  }
+  g.closePath()
+}
+// The sleeve print, as on the sample hoodie: a big four-point star whose cuff-side arm carries a small star
+// and runs on into a long tail, and above it, towards the shoulder, a thinner star. Drawn in the sample
+// photo's own pixels: x across the sleeve, y along it towards the cuff, the big star's centre at 0,0.
+const STARS = { half: 230, top: -670, bottom: 510 }   // the art's extent: across (each way), shoulder end, cuff end
+function sleeveStarsTexture(ink) {
+  const F = 0.8, c = document.createElement('canvas')
+  c.width = 2 * STARS.half * F; c.height = (STARS.bottom - STARS.top) * F
+  const g = c.getContext('2d'); g.fillStyle = ink
+  g.scale(F, F); g.translate(STARS.half, -STARS.top)
+  starPath(g, 0, 0, [222, 238, 200, 222], 0.1, 40); g.fill()             // big star
+  starPath(g, 0, 165, [100, 80, 322, 80], 0.1, 15); g.fill()             // the small star on its arm, and the tail
+  starPath(g, 0, -483, [144, 168, 144, 168], 0.08, 6, 0.1); g.fill()     // the thinner star towards the shoulder
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  return t
+}
+// one decal on the curved side of the wearer's LEFT sleeve (world +x), where the sample has it. The side's
+// cross-section is a quarter-ellipse each way from its middle (half-depth sideT, inset sideK).
 function sparkles(m) {
   const group = new THREE.Group()
-  if (!m.stars?.length) return group   // the quarter-zip has no sleeve sparkles
-  const tex = sparkleTexture(m.ink)
+  if (!m.stars?.length || !m.sideXR) return group   // the quarter-zip has no sleeve stars
+  const tex = sleeveStarsTexture(m.ink)
   const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 1, transparent: true, alphaTest: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })
-  // layout from the sideways product photo: the two big sparkles sit in one straight vertical line down the
-  // middle of the sleeve, same size, tips nearly touching (a gap of 12% of a sparkle's height); the small one
-  // (21% of the size) sits towards the back, level with where the two tips meet. H = a big sparkle's height,
-  // 23% of the hoodie's height in the photo.
+  // size: the big star spans nearly the whole side, front edge to back edge (as it spans the flat sleeve)
+  const k = (0.93 * 2 * m.sideT) / (2 * STARS.half)       // world units per art pixel
+  // height: the middle of where the mockup photo had its sleeve print (stitch.py), the art centred on it
   const top = m.stars[0].y + m.stars[0].h / 2, bottom = m.stars[m.stars.length - 1].y - m.stars[m.stars.length - 1].h / 2
-  const T = m.sideT, cy = (top + bottom) / 2
-  const H = Math.min(0.23 * HEIGHT, (0.97 * T) / 0.385)
-  const step = H * 0.562                                  // centre to centre is H + the gap, halved
-  const place = [
-    { y: cy + step, z: 0, h: H },                         // upper big
-    { y: cy - step, z: 0, h: H },                         // lower big, directly below
-    { y: cy, z: -0.2 * H, h: 0.21 * H },                  // small, towards the back
-  ]
-  for (const s of place) {
-    s.x = m.stars[0].x
-    const h = s.h, w = h * 0.77, cols = 24, rows = 32
-    const pos = [], uv = [], idx = []
-    // the side's middle at any height, from the outline (rows without garment use the nearest one)
-    const midX = (y) => {
-      let r = Math.round(m.h / 2 - y / m.px)
-      r = Math.max(0, Math.min(m.h - 1, r))
-      for (let k = 0; k < 40; k++) { const v = m.sideX[r + k] ?? m.sideX[r - k]; if (v != null) return v }
-      return s.x
-    }
-    for (let j = 0; j <= rows; j++) {
-      const y = s.y + (j / rows - 0.5) * h, mx = midX(y)
-      for (let i = 0; i <= cols; i++) {
-        const z = s.z + (i / cols - 0.5) * w
-        const r = Math.min(0.999, Math.abs(z) / m.sideT)
-        const x = mx + m.sideK * (1 - Math.sqrt(1 - r * r)) - 0.013   // follows the side's curve, above where the two halves overlap at the seam
-        pos.push(x, y, z); uv.push(i / cols, j / rows)
-      }
-    }
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const a = j * (cols + 1) + i, b = a + cols + 1
-      idx.push(a, a + 1, b, b, a + 1, b + 1)  // faces outward (-x)
-    }
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-    g.setIndex(idx); g.computeVertexNormals()
-    group.add(new THREE.Mesh(g, mat))
+  const mid = (top + bottom) / 2, artMid = (STARS.top + STARS.bottom) / 2
+  const yOf = (py) => mid - (py - artMid) * k
+  const yTop = yOf(STARS.top), yBot = yOf(STARS.bottom), w = 2 * STARS.half * k
+  // the side's middle at any height, from the outline (rows without garment use the nearest one)
+  const midX = (y) => {
+    let r = Math.round(m.h / 2 - y / m.px)
+    r = Math.max(0, Math.min(m.h - 1, r))
+    for (let q = 0; q < 40; q++) { const v = m.sideXR[r + q] ?? m.sideXR[r - q]; if (v != null) return v }
+    return -m.stars[0].x
   }
+  const cols = 24, rows = 96, pos = [], uv = [], idx = []
+  for (let j = 0; j <= rows; j++) {
+    const y = yBot + (j / rows) * (yTop - yBot), mx = midX(y)
+    for (let i = 0; i <= cols; i++) {
+      const z = (i / cols - 0.5) * w
+      const r = Math.min(0.999, Math.abs(z) / m.sideT)
+      const x = mx - m.sideK * (1 - Math.sqrt(1 - r * r)) + 0.013   // follows the side's curve, just above the seam
+      pos.push(x, y, z); uv.push(1 - i / cols, j / rows)             // seen from +x: not mirrored
+    }
+  }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const a = j * (cols + 1) + i, b = a + cols + 1
+    idx.push(a, b, a + 1, b, b + 1, a + 1)  // faces outward (+x)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(idx); g.computeVertexNormals()
+  group.add(new THREE.Mesh(g, mat))
   return group
 }
 
@@ -318,8 +335,8 @@ function drawYear(base, dg, yy, year) {
 const assets = {}
 async function load(colour) {
   if (assets[colour]) return assets[colour]
-  const dk = meta[colour].depth || colour   // a colour can borrow another's depth maps (meta.depth)
-  const [front, back, df, db] = await Promise.all([`s_tex_${colour}_front.png`, `s_tex_${colour}_back.png`, `s_depth_${dk}_front.png`, `s_depth_${dk}_back.png`].map(loadImg))
+  const dk = meta[colour].depth || colour, bk = meta[colour].back || colour   // a colour can borrow another's depth maps and back (meta.depth, meta.back)
+  const [front, back, df, db] = await Promise.all([`s_tex_${colour}_front.png`, `s_tex_${bk}_back.png`, `s_depth_${dk}_front.png`, `s_depth_${dk}_back.png`].map(loadImg))
   assets[colour] = { front, back, df, db }
   return assets[colour]
 }
@@ -477,7 +494,7 @@ await document.fonts.load('800 40px Archivo').catch(() => {})
 await build()
 tick()
 window.__ready = true
-// the order form drives it: { colour: 'black'|'sage'|'navy', name, year: two digits ('28' = Batch of 2028) or 'none', view: 'front'|'back'|'spin' }
+// the order form drives it: { colour: 'black'|'sage'|'black_zip'|'sage_zip'|'navy', name, year: two digits ('28' = Batch of 2028) or 'none', view: 'front'|'back'|'spin' }
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || typeof e.data !== 'object' || !e.data) return
   const d = e.data

@@ -32,7 +32,7 @@ interface Props {
   garment?: GarmentKind
 }
 
-type ArtProps = { side: ShirtView; colour: string; printName: string; printBatch: string }
+type ArtProps = { side: ShirtView; colour: string; printName: string; printBatch: string; /** the full-zip hoodie */ zip?: boolean }
 
 const Shade = ({ id }: { id: string }) => (
   <defs>
@@ -111,12 +111,19 @@ export const hoodieColour = (c: string): HoodieColour =>
   /sage|green|olive/i.test(c) ? 'sage'
   : /navy|blue/i.test(c) ? 'navy'
   : 'black'
+/** the 3D hoodie and photo set: the colour, or its zip version (black_zip, sage_zip); navy is the quarter-zip */
+export type HoodieLook = HoodieColour | 'black_zip' | 'sage_zip'
+export function hoodieLook(colour: string, zip = false): HoodieLook {
+  const c = hoodieColour(colour)
+  return zip && c !== 'navy' ? `${c}_zip` : c
+}
 
 /** the hoodie photo itself (same files, same cache as the 3D viewer); the front shows the batch's year */
-function HoodiePhoto({ side, colour, printBatch }: ArtProps) {
-  const c = hoodieColour(colour)
+function HoodiePhoto({ side, colour, printBatch, zip }: ArtProps) {
+  const c = hoodieLook(colour, zip)
   const year = hoodieYear(printBatch)
-  const file = side === 'back' ? `${import.meta.env.BASE_URL}hoodie3d/s_tex_${c}_back.png?v=28` : hoodieFrontFile(c, year)
+  // the zip hoodie's back is the pullover's
+  const file = side === 'back' ? `${import.meta.env.BASE_URL}hoodie3d/s_tex_${hoodieColour(colour)}_back.png?v=29` : hoodieFrontFile(c, year)
   const [drawnSrc, setDrawn] = useState<{ key: string; src: string } | null>(null)
   useEffect(() => {
     if (file) return
@@ -128,7 +135,7 @@ function HoodiePhoto({ side, colour, printBatch }: ArtProps) {
   }, [file, c, year])
   // while an unusual year is drawn, show the plain photo
   const src = file ?? (drawnSrc?.key === c + year ? drawnSrc.src : hoodieFrontFile(c, '27')!)
-  return <img className="hoodie-photo" src={src} alt={`${colour} hoodie, ${side}`} loading="lazy" decoding="async" />
+  return <img className="hoodie-photo" src={src} alt={`${colour} ${zip ? 'zip ' : ''}hoodie, ${side}`} loading="lazy" decoding="async" />
 }
 
 /** The right drawing for the round's garment. */

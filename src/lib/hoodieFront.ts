@@ -4,7 +4,7 @@
  * draws its last two digits on the "Batch of 20" photo, in the print's font (digits.png) and ink.
  */
 const DIR = `${import.meta.env.BASE_URL}hoodie3d/`
-const V = '28'
+const V = '29'
 type YY = { ink: string; h: number; zw: number; cy: number; cx: [number, number]; digits: [number, number, number, number][]; zero: [number, number] }
 
 /** a ready file for this colour and year, or null when the year has to be drawn */
@@ -14,7 +14,7 @@ export function hoodieFrontFile(colour: string, year: string): string | null {
   return null
 }
 
-let meta: Promise<Record<string, { yy?: YY }>> | null = null
+let meta: Promise<Record<string, { yy?: YY; base?: string }>> | null = null
 const drawn = new Map<string, Promise<string>>()
 const img = (src: string) =>
   new Promise<HTMLImageElement>((res, rej) => {
@@ -31,7 +31,7 @@ export function drawHoodieFront(colour: string, year: string): Promise<string> {
   if (!p) {
     meta ??= fetch(`${DIR}s_meta.json?v=${V}`).then((r) => r.json())
     p = Promise.all([meta, img(`${DIR}s_tex_${colour}_front_20.png?v=${V}`), img(`${DIR}digits.png?v=${V}`)]).then(([m, base, dg]) => {
-      const yy = m[colour]?.yy
+      const yy = m[colour]?.yy ?? m[m[colour]?.base ?? '']?.yy   // a zip hoodie uses its pullover's layout
       if (!yy) throw new Error('no year layout for ' + colour)
       const c = document.createElement('canvas')
       c.width = base.width

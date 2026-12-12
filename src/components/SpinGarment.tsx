@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { hoodieYear } from '../lib/order'
 import type { Garment as GarmentKind } from '../lib/theme'
-import { Garment, hoodieColour, type HoodieColour, type ShirtView } from './ShirtStage'
+import { Garment, hoodieLook, type HoodieLook, type ShirtView } from './ShirtStage'
 
 const face = (v: ShirtView) => (v === 'back' ? 180 : 0)
 /** the angle nearest `near` that shows `deg` (mod 360) */
@@ -17,6 +17,8 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
  */
 type Props = {
   garment: GarmentKind; colour: string; printName: string; printBatch: string
+  /** the full-zip hoodie */
+  zip?: boolean
   view?: ShirtView; onView?(v: ShirtView): void; spin?: number; label: string
   /** keeps turning slowly by itself (sign-in, confirmation) */
   auto?: boolean
@@ -25,11 +27,11 @@ type Props = {
 export default function SpinGarment(p: Props) {
   if (p.garment !== 'hoodie') return <CardSpin {...p} />
   // no colour yet (products still loading): an empty stage, so nothing else flashes up first
-  return p.colour ? <Hoodie3D {...p} c3={hoodieColour(p.colour)} /> : <div className="gspin g3d" role="img" aria-label={p.label} />
+  return p.colour ? <Hoodie3D {...p} c3={hoodieLook(p.colour, p.zip)} /> : <div className="gspin g3d" role="img" aria-label={p.label} />
 }
 
 /** the photo-built 3D hoodie (public/hoodie3d), in a frame; the form tells it colour, name and side */
-function Hoodie3D({ c3, printName, printBatch, view = 'back', label, auto = false }: Props & { c3: HoodieColour }) {
+function Hoodie3D({ c3, printName, printBatch, view = 'back', label, auto = false }: Props & { c3: HoodieLook }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [src] = useState(() => `${import.meta.env.BASE_URL}hoodie3d/index.html?embed=1&c=${c3}`)
   const ready = useRef(false)
