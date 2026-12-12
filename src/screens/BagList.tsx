@@ -5,10 +5,10 @@ import type { OrderForm } from '../lib/types'
 import { inr } from '../lib/validate'
 
 /** The bag's items as cards with a little garment: colour, size, name, batch, price. */
-export default function BagList({ form, lines, onEdit, onRemove }: { form: OrderForm; lines: Line[]; onEdit?(key: string): void; onRemove?(key: string): void }) {
+export default function BagList({ form, lines, onEdit, onRemove, iconRemove }: { form: OrderForm; lines: Line[]; onEdit?(key: string): void; onRemove?(key: string): void; iconRemove?: boolean }) {
   const theme = useTheme()
   return (
-    <ul className="bag-list">
+    <ul className={`bag-list${iconRemove ? ' has-del' : ''}`}>
       {lines.map((l, i) => {
         const p = form.products.find((x) => x.id === l.product_id)
         const c = lineToCart(l)
@@ -25,7 +25,9 @@ export default function BagList({ form, lines, onEdit, onRemove }: { form: Order
             {(onEdit || onRemove) && (
               <span className="bag-acts">
                 {onEdit && <button type="button" className="link small" onClick={() => onEdit(l.key)} aria-label={`Edit item ${i + 1}`}>Edit</button>}
-                {onRemove && <button type="button" className="link small" onClick={() => onRemove(l.key)} aria-label={`Remove item ${i + 1}`}>Remove</button>}
+                {onRemove && (iconRemove
+                  ? <button type="button" className="bag-del" onClick={() => onRemove(l.key)} aria-label={`Remove item ${i + 1}`} title="Remove">×</button>
+                  : <button type="button" className="link small" onClick={() => onRemove(l.key)} aria-label={`Remove item ${i + 1}`}>Remove</button>)}
               </span>
             )}
           </li>
