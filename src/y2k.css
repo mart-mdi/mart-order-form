@@ -97,6 +97,9 @@ body { background: var(--paper); }
 @keyframes pop { 40% { transform: scale(1.18); } }
 .cz-hint { position: absolute; bottom: 166px; margin: 0; font: 600 11px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); opacity: calc(.8 - var(--p)); }
 .cz-hint span { display: inline-block; animation: twirl-s 2.4s linear infinite; }
+.cz-samples { position: absolute; bottom: 190px; left: 50%; transform: translateX(-50%); z-index: 2; margin: 0; padding: 6px 12px; border-radius: 999px;
+  width: max-content; max-width: calc(100% - 32px); text-align: center; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--ink);
+  background: color-mix(in srgb, var(--panel, #15122a) 78%, transparent); border: 1px solid var(--line); backdrop-filter: blur(8px); }
 @keyframes twirl-s { to { transform: rotate(360deg); } }
 
 .cz-panel { position: relative; z-index: 2; margin-top: -150px; background: var(--paper); border-radius: 28px 28px 0 0; border-top: 1px solid var(--line);
@@ -143,6 +146,7 @@ h2.cz-h { margin: 0 0 14px; }
   .cz-word { font-size: clamp(56px, 7.5vw, 132px); top: 60px; }
   .cz-round { top: calc(64px + clamp(56px, 7.5vw, 132px)); }
   .cz-hint { bottom: 22px; opacity: .8; }
+  .cz-samples { bottom: 52px; font-size: 13.5px; }
   .cz-panel { margin: 0; border: 1px solid var(--line); border-radius: 28px; padding: 24px; background: var(--card); box-shadow: none; display: grid; gap: 22px; }
   .cz-grip, .cz-tabs { display: none; }
   .cz-sec, .cz-sec[data-on='false'] { display: block; min-height: 0; }
