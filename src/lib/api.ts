@@ -1,6 +1,6 @@
 import type { ThemeId } from './theme'
 import type {
-  AdminFormRound, AdminState, CartItem, MyOrder, OrderForm, ProductPatch, StudentDetails, SubmitResult,
+  AdminFormRound, AdminState, CartItem, MyOrder, OrderForm, PaymentQr, ProductPatch, QrRotation, StudentDetails, SubmitResult,
 } from './types'
 
 export interface AuthUser {
@@ -34,6 +34,8 @@ export interface Api {
     payment: { qr_id: string; txn_id: string; screenshot_path: string }
   }): Promise<SubmitResult>
   myOrders(): Promise<MyOrder[]>
+  /** The other QRs in MART's rotation, next ones first ("this QR doesn't work"). */
+  otherQrs(): Promise<PaymentQr[]>
 
   admin: {
     state(): Promise<AdminState>
@@ -47,6 +49,9 @@ export interface Api {
     setActiveQr(id: string | null): Promise<void>
     /** delete a QR that isn't live (payments keep their own copy of who was paid) */
     deleteQr(id: string): Promise<void>
+    /** The QRs that rotate, in order: the live one moves on after 10 orders each in round 1, then 5 each. */
+    setQrRotation(ids: string[]): Promise<void>
+    qrRotation(): Promise<QrRotation>
     /** MART super admin? Only they can change a round's theme. */
     isSuper(): Promise<boolean>
     setTheme(campaignId: string, theme: ThemeId): Promise<void>

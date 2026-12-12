@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Api } from './api'
 import { clearDrafts } from './order'
 import { resolveTheme } from './theme'
-import type { AdminState, MyOrder, OrderForm, SubmitResult } from './types'
+import type { AdminState, MyOrder, OrderForm, PaymentQr, QrRotation, SubmitResult } from './types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 // Publishable (anon) key: public by design. Students have no table rights; they use RPCs.
@@ -106,6 +106,10 @@ export function createSupabaseApi(): Api {
       return ok(await sb.rpc('my_orders')) as MyOrder[]
     },
 
+    async otherQrs() {
+      return ok(await sb.rpc('form_other_qrs')) as PaymentQr[]
+    },
+
     admin: {
       async state() {
         return ok(await sb.rpc('form_admin_state')) as AdminState
@@ -135,6 +139,12 @@ export function createSupabaseApi(): Api {
         const { data, error } = await sb.from('form_payment_qrs').delete().eq('id', id).eq('active', false).select('id')
         if (error) throw error
         if (!data?.length) throw new Error('Take this QR down before deleting it.')
+      },
+      async setQrRotation(ids) {
+        ok(await sb.rpc('form_admin_set_qr_rotation', { p_ids: ids }))
+      },
+      async qrRotation() {
+        return ok(await sb.rpc('form_admin_qr_rotation')) as QrRotation
       },
       async isSuper() {
         const { data, error } = await sb.rpc('is_super')

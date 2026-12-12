@@ -4,7 +4,7 @@ import type { AuthUser } from '../lib/api'
 import { friendlyError } from '../lib/api'
 import { compressImage } from '../lib/image'
 import { checkoutErrors, draftKey, fitToForm, lineToCart, linesTotal, restoreDraft, type Draft, type Line } from '../lib/order'
-import type { OrderForm, StudentDetails, SubmitResult } from '../lib/types'
+import type { OrderForm, PaymentQr, StudentDetails, SubmitResult } from '../lib/types'
 import { upiButtons } from '../lib/upi'
 import { detailsErrors, inr, normalisePhone, normaliseRoll, normaliseTxn, sectionsFor, txnError } from '../lib/validate'
 import BagList from './BagList'
@@ -81,7 +81,12 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const qrUrl = useFileUrl('form-assets', form.qr?.image_path)
+  // "Try another QR": the other QRs in MART's rotation (fetched on first use); -1 = the live one
+  const [alts, setAlts] = useState<PaymentQr[] | null>(null)
+  const [altIdx, setAltIdx] = useState(-1)
+  // the QR shown, paid and submitted with the order
+  const q = altIdx >= 0 && alts ? alts[altIdx] : form.qr
+  const qrUrl = useFileUrl('form-assets', q?.image_path)
   const shotUrl = useFileUrl('payment-screenshots', draft.shot)
   const dErr = touched ? detailsErrors(details, round) : {}
   const tErr = touched ? txnError(draft.txn) : null
@@ -118,7 +123,7 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
 
   async function submit() {
     setTouched(true)
-    if (missing.length || !form.qr || !draft.shot) return toast(missing[0] ?? 'Something is missing.')
+    if (missing.length || !q || !draft.shot) return toast(missing[0] ?? 'Something is missing.')
     setBusy(true)
     setError(null)
     try {
@@ -126,7 +131,7 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
         campaignId: round.campaign_id,
         details: { ...details, phone: normalisePhone(details.phone), roll_no: normaliseRoll(details.roll_no), name: details.name.trim() },
         items: bag.map(lineToCart),
-        payment: { qr_id: form.qr.id, txn_id: normaliseTxn(draft.txn), screenshot_path: draft.shot },
+        payment: { qr_id: q.id, txn_id: normaliseTxn(draft.txn), screenshot_path: draft.shot },
       })
       onDone(r)
     } catch (e) {
@@ -155,8 +160,19 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
     }
   }
 
-  // same QR as the image shown and the qr_id submitted with the order
-  const q = form.qr
+  async function otherQr() {
+    try {
+      const list = alts ?? await api.otherQrs()
+      setAlts(list)
+      if (!list.length) return toast("There's no other QR right now. Try another UPI app, or come back in a little while.")
+      const i = altIdx + 1 >= list.length ? -1 : altIdx + 1
+      setAltIdx(i)
+      toast(`Now paying ${(i < 0 ? form.qr : list[i])?.payee_name}.`)
+    } catch (e) {
+      toast(friendlyError(e))
+    }
+  }
+
   const payLinks = upiButtons(q, total, normaliseRoll(details.roll_no), navigator.userAgent)
 
   return (
@@ -212,8 +228,9 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
                   </button>
                 )}
                 {qrUrl && <button type="button" className="btn ghost" onClick={() => void saveQr()}>Save QR image</button>}
+                <button type="button" className="link" onClick={() => void otherQr()}>QR not working? Try another</button>
                 <span className="co-amount">{inr(total)}</span>
-                <p className="fineprint">Pay exactly {inr(total)}. Scan with any UPI app, or save the QR and open it from your gallery. Your bag stays saved in this browser while you're in your UPI app.</p>
+                <p className="fineprint">Pay exactly {inr(total)}, once. Scan with any UPI app, or save the QR and open it from your gallery. Your bag stays saved in this browser while you're in your UPI app. Switch QR only if you haven't paid yet.</p>
               </div>
             </div>
           )}

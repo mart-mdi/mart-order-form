@@ -64,8 +64,8 @@ export function createDemoApi(): Api {
   const superAdmin = true
   const now = () => new Date().toISOString()
   const qrs: AdminQr[] = [
-    { id: 'qr1', payee_name: 'Animesh (MART)', upi_id: 'animesh@okdemo', image_path: 'qr/animesh.svg', active: true, activated_at: now(), deactivated_at: null, created_at: now() },
-    { id: 'qr2', payee_name: 'Ekta (MART)', upi_id: 'ekta@okdemo', image_path: 'qr/ekta.svg', active: false, activated_at: null, deactivated_at: null, created_at: now() },
+    { id: 'qr1', payee_name: 'Animesh (MART)', upi_id: 'animesh@okdemo', image_path: 'qr/animesh.svg', active: true, rotation_pos: 1, activated_at: now(), deactivated_at: null, created_at: now() },
+    { id: 'qr2', payee_name: 'Ekta (MART)', upi_id: 'ekta@okdemo', image_path: 'qr/ekta.svg', active: false, rotation_pos: 2, activated_at: null, deactivated_at: null, created_at: now() },
   ]
   const files = new Map<string, string>()
   const usedTxns = new Set<string>(['400000000001'])
@@ -154,7 +154,7 @@ export function createDemoApi(): Api {
         if (!(round.print_batches.includes(it.print_batch) || it.print_batch === NO_BATCH || ownBatchOk(it.print_batch))) fail(`Item ${i + 1}: pick the batch to print`)
         if (it.print_name && printNameError(it.print_name, round.name_max)) fail(`Item ${i + 1}: name on the back is too long (max ${round.name_max})`)
       })
-      const qr = qrs.find((q) => q.id === payment.qr_id && (q.active || (q.deactivated_at && Date.now() - Date.parse(q.deactivated_at) < 7.2e6)))
+      const qr = qrs.find((q) => q.id === payment.qr_id && (q.active || q.rotation_pos != null || (q.deactivated_at && Date.now() - Date.parse(q.deactivated_at) < 7.2e6)))
       if (!qr) fail('That payment QR is no longer in use. Reload the page and pay to the new QR.')
       const te = txnError(payment.txn_id)
       if (te) fail(te)
@@ -178,6 +178,10 @@ export function createDemoApi(): Api {
     async myOrders() {
       await delay()
       return structuredClone(orders)
+    },
+    async otherQrs() {
+      await delay()
+      return qrs.filter((q) => q.rotation_pos != null && !q.active).map(({ id, payee_name, upi_id, image_path }) => ({ id, payee_name, upi_id, image_path }))
     },
 
     admin: {
@@ -210,7 +214,7 @@ export function createDemoApi(): Api {
       },
       async addQr(q) {
         await delay()
-        qrs.unshift({ ...q, id: uid(), active: false, activated_at: null, deactivated_at: null, created_at: now() })
+        qrs.unshift({ ...q, id: uid(), active: false, rotation_pos: null, activated_at: null, deactivated_at: null, created_at: now() })
       },
       async setActiveQr(id) {
         await delay()
@@ -232,6 +236,15 @@ export function createDemoApi(): Api {
         if (i < 0) fail('Unknown QR')
         if (qrs[i].active) fail('Take this QR down before deleting it.')
         qrs.splice(i, 1)
+      },
+      // shortcut: the demo doesn't move the live QR after orders; the database does
+      async setQrRotation(ids) {
+        await delay()
+        for (const q of qrs) q.rotation_pos = ids.includes(q.id) ? ids.indexOf(q.id) + 1 : null
+        if (ids.length && !qrs.some((q) => q.active && ids.includes(q.id))) await this.setActiveQr(ids[0])
+      },
+      async qrRotation() {
+        return { round: 1, cap: 10, used: 0 }
       },
       async isSuper() {
         return superAdmin

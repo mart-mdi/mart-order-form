@@ -6,7 +6,7 @@ import { friendlyError } from '../lib/api'
 import { swatch } from '../lib/colours'
 import { clampBox, cropImage, startBox, type Box } from '../lib/crop'
 import { THEMES, THEME_IDS, resolveTheme, type ThemeId } from '../lib/theme'
-import type { AdminProduct, AdminQr, AdminRound, AdminState } from '../lib/types'
+import type { AdminProduct, AdminQr, AdminRound, AdminState, QrRotation } from '../lib/types'
 import { inr } from '../lib/validate'
 
 export default function Admin({ onLook }: { onLook(): void }) {
@@ -19,11 +19,13 @@ export default function Admin({ onLook }: { onLook(): void }) {
   }, [api])
   const [error, setError] = useState<string | null>(null)
   const [roundId, setRoundId] = useState<string>('')
+  const [rot, setRot] = useState<QrRotation | null>(null)
 
   const load = useCallback(async () => {
     try {
-      const s = await api.admin.state()
+      const [s, r] = await Promise.all([api.admin.state(), api.admin.qrRotation()])
       setState(s)
+      setRot(r)
       setRoundId((r) => r || s.rounds.find((x) => x.form?.is_open)?.campaign_id || s.rounds[0]?.campaign_id || '')
     } catch (e) {
       setError(friendlyError(e))
@@ -44,6 +46,7 @@ export default function Admin({ onLook }: { onLook(): void }) {
   if (error) return <section className="admin"><div className="empty-box"><p className="error" role="alert">{error}</p><button type="button" className="btn ghost" onClick={() => { setError(null); void load() }}>Try again</button></div></section>
   if (!state) return <Spinner label="Loading settings…" />
   const round = state.rounds.find((r) => r.campaign_id === roundId)
+  const rotation = state.qrs.filter((q) => q.rotation_pos != null).sort((a, b) => a.rotation_pos! - b.rotation_pos!)
 
   return (
     <section className="admin">
@@ -66,8 +69,9 @@ export default function Admin({ onLook }: { onLook(): void }) {
           {round && <RoundCard round={round} run={run} />}
           {round && <LookCard round={round} isSuper={isSuper} run={run} onLook={onLook} />}
           <h2>Payment QR</h2>
-          <p className="note">One QR is live at a time. When a UPI limit is hit, add the next person's QR and make it live. Orders started on the old QR still go through for 2 hours. A QR that isn&apos;t live can be deleted.</p>
-          {state.qrs.map((q) => <QrRow key={q.id} q={q} run={run} />)}
+          <p className="note">One QR is live at a time. QRs in the rotation take turns by themselves: 10 orders each in round 1, then 5 each from round 2 on. Students whose QR doesn&apos;t work can switch to another QR in the rotation. Orders started on a QR taken down still go through for 2 hours. A QR that isn&apos;t live can be deleted.</p>
+          {rot && rotation.length > 0 && <p className="fineprint">Round {rot.round} · the live QR has had {rot.used} of its {rot.cap} orders.</p>}
+          {[...rotation, ...state.qrs.filter((q) => q.rotation_pos == null)].map((q) => <QrRow key={q.id} q={q} rotation={rotation} run={run} />)}
           {state.qrs.some((q) => q.active) && (
             <button type="button" className="btn ghost" onClick={() => void run(() => api.admin.setActiveQr(null), 'No QR is live now')}>Take the live QR down</button>
           )}
@@ -223,7 +227,7 @@ function ProductCard({ p, run }: { p: AdminProduct; run: Run }) {
   )
 }
 
-function QrRow({ q, run }: { q: AdminQr; run: Run }) {
+function QrRow({ q, rotation, run }: { q: AdminQr; rotation: AdminQr[]; run: Run }) {
   const api = useApi()
   const img = useFileUrl('form-assets', q.image_path)
   return (
@@ -231,9 +235,12 @@ function QrRow({ q, run }: { q: AdminQr; run: Run }) {
       {img ? <img className="thumb" src={img} alt={`QR for ${q.payee_name}`} /> : <span className="thumb" />}
       <div className="grow">
         <b>{q.payee_name}</b>
-        <div className="fineprint">{q.upi_id ?? 'No UPI ID'}</div>
+        <div className="fineprint">{q.upi_id ?? 'No UPI ID'}{q.rotation_pos != null && ` · rotation #${q.rotation_pos}`}</div>
       </div>
       <div className="row qr-actions">
+        {q.rotation_pos == null
+          ? <button type="button" className="btn ghost sm" onClick={() => void run(() => api.admin.setQrRotation([...rotation.map((x) => x.id), q.id]), `${q.payee_name}'s QR is #${rotation.length + 1} in the rotation`)}>Add to rotation</button>
+          : <button type="button" className="btn ghost sm" onClick={() => void run(() => api.admin.setQrRotation(rotation.filter((x) => x.id !== q.id).map((x) => x.id)), `${q.payee_name}'s QR is out of the rotation`)}>Remove from rotation</button>}
         {q.active ? <span className="badge ok">Live</span> : (
           <>
             <button type="button" className="btn ghost sm" onClick={() => void run(() => api.admin.setActiveQr(q.id), `${q.payee_name}'s QR is live`)}>Make live</button>
