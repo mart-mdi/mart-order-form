@@ -120,7 +120,7 @@ function Shell({ api }: { api: Api }) {
       </header>
 
       <main className="main" id="main">
-        {user === undefined ? (
+        {page === 'boot' ? (
           <Spinner />
         ) : !user ? (
           <Login api={api} error={error} />

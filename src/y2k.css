@@ -289,7 +289,7 @@ h2.cz-h { margin: 0 0 14px; }
   /* ::before: the top-bar links already use ::after for the current-page underline */
   .link::before, .pill::before, .bag-btn::before, .icon-btn::before, .topbar .tabs a::before, .topbar .wordmark::before {
     content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
-  .cz-tabs button, .opts .opt span, .switch, .btn, .co .copy { min-height: 44px; }
+  .cz-tabs button, .opts .opt span, .switch, .btn { min-height: 44px; }
   .opts .opt span { display: inline-flex; align-items: center; justify-content: center; }
   .switch { display: inline-flex; align-items: center; }
 }
