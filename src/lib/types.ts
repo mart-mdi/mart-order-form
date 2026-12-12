@@ -120,9 +120,18 @@ export interface AdminRound {
 
 export interface AdminQr extends PaymentQr {
   active: boolean
+  /** place in the automatic rotation (1 = first); null = not rotated */
+  rotation_pos: number | null
   activated_at: string | null
   deactivated_at: string | null
   created_at: string
+}
+
+/** Where the QR rotation stands: the live QR has had `used` of its `cap` orders this round. */
+export interface QrRotation {
+  round: number
+  cap: number
+  used: number
 }
 
 export interface AdminState {
