@@ -21,9 +21,10 @@ SRC, TOP, HEM, HALF = "raw_zip_black.jpg", 60, 2372, 75
 COIL = [(60, 161), (200, 162), (550, 156), (850, 162), (1200, 160), (1300, 156), (1600, 162),
         (1850, 167), (1950, 170), (2150, 177), (2250, 186), (2310, 197), (2330, 205), (2355, 215), (2372, 219)]
 
-# texture pixels, measured on each pullover photo: neck = the V where the hood's two edges meet (the
-# zip starts between them); x = the body's centre line (the outline's midpoint, ~229 on every row);
-# hem = the garment's bottom edge at the centre (the zip's end stop sits on it)
+# texture pixels, measured on each pullover photo: neck = the V where the hood's two edges meet;
+# x = the body's centre line (the outline's midpoint, ~229 on every row); hem = the garment's bottom
+# edge at the centre (the zip's end stop sits on it). The photo's V sits ~17px left of centre, so the
+# inner hood is slid over until the V is on the centre line, and the zip runs dead straight from it.
 GEOM = {
     "black": {"neck": (212, 124), "x": 229, "hem": 496, "metal": None},
     "sage": {"neck": (213, 121), "x": 229, "hem": 495, "metal": (158, 162, 168)},
@@ -62,13 +63,27 @@ def fit(a, w, h):
     return np.asarray(Image.fromarray(a.astype(np.float32), "F").resize((w, h), Image.LANCZOS))
 
 
+def centre_hood(a, nx, ny, x0):
+    """Slide the inner hood (the V, its two edges and the eyelets) sideways so the V lands on x0. The
+    shift fades out towards the hood's outer edge and below the neckline, so the outline stays put."""
+    H, W = a.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    wy = np.clip((yy - (ny - 75)) / 25, 0, 1) * np.clip(((ny + 30) - yy) / 22, 0, 1)
+    wx = np.clip(1 - np.abs(xx - (nx + x0) / 2) / 85, 0, 1) ** 1.5
+    sx = xx - (x0 - nx) * wy * wx                  # each output pixel takes the one this far to its left
+    x_lo = np.clip(np.floor(sx).astype(int), 0, W - 2)
+    t = (sx - x_lo)[..., None]
+    rows = yy.astype(int)
+    return a[rows, x_lo] * (1 - t) + a[rows, x_lo + 1] * t
+
+
 def make(g, src, detail, metal):
     a = np.asarray(Image.open(src).convert("RGBA")).astype(float)
-    rgb, alpha = a[..., :3], a[..., 3]
     (nx, top), x0, hem = g["neck"], g["x"], g["hem"]
+    a = centre_hood(a, nx, top, x0)
+    rgb, alpha = a[..., :3], a[..., 3]
     h = hem - top + 1
-    # straight down the centre through the body, bending over to the hood's V only near the neck
-    xc = x0 - (x0 - nx) * (1 - np.arange(h) / (h - 1)) ** 3
+    xc = np.full(h, float(x0))   # dead straight down the centre
     w = int(round(detail.shape[1] * h / detail.shape[0])) | 1   # photo -> texture ~0.15 (the MDI logo agrees)
     d, m = fit(detail, w, h), np.clip(fit(metal, w, h), 0, 1)
     half = w // 2
