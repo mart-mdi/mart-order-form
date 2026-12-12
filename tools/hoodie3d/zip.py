@@ -14,8 +14,12 @@ from PIL import Image
 
 DIR = sys.argv[1] if len(sys.argv) > 1 else "../../public/hoodie3d"
 
-# the source strip: zip from the neck seam (TOP) to the bottom of the hem rib (HEM), centre near CX
-SRC, TOP, HEM, CX, HALF = "raw_zip_black.jpg", 60, 2375, 157, 75
+# the source strip: zip from the neck seam (TOP) to the bottom of the hem rib (HEM)
+SRC, TOP, HEM, HALF = "raw_zip_black.jpg", 60, 2355, 75
+# the coil's centre (y, x), read off ruler crops of the photo: an automatic tracker drifted at both
+# ends, where the teeth open round the puller and where the zip curves through the hem rib
+COIL = [(60, 161), (200, 162), (550, 156), (850, 162), (1200, 160), (1300, 156), (1600, 162),
+        (1850, 167), (1950, 170), (2150, 177), (2250, 186), (2310, 197), (2330, 205), (2355, 215)]
 
 # texture pixels, measured on each pullover photo: x = the body's centre line (the outline's
 # midpoint, ~229 on every row), top = where it meets the hood's lower edge, hem = bottom of the hem
@@ -35,14 +39,8 @@ def strip():
     """The zip, straightened: rows TOP..HEM, columns CX-HALF..CX+HALF following the coil.
     Returns (detail, metal): brightness over the fabric's, and how much each pixel is metal."""
     L = np.asarray(Image.open(SRC).convert("L")).astype(float)
-    hp = np.abs(np.diff(L, axis=1))   # the coil's shiny teeth: the strongest left-right texture near the centre
-    cx, xs = [], float(CX)
-    for y in range(TOP, HEM + 1):
-        lo = int(xs) - 25
-        e = np.convolve(hp[y, lo : lo + 50], np.ones(15), "same")
-        xs = 0.8 * xs + 0.2 * (lo + np.argmax(e))
-        cx.append(xs)
-    cx = smooth(np.array(cx), 151)
+    ys, xs = np.array(COIL, float).T
+    cx = smooth(np.interp(np.arange(TOP, HEM + 1), ys, xs), 41)
     H, cols = HEM - TOP + 1, np.arange(-HALF, HALF + 1)
     s = np.array([np.interp(cx[i] + cols, np.arange(L.shape[1]), L[y]) for i, y in enumerate(range(TOP, HEM + 1))])
     # the fabric's own brightness per row, from both edges (beyond the placket's stitching), blended across
@@ -72,6 +70,7 @@ def make(g, src, detail, metal):
     d, m = fit(detail, w, h), np.clip(fit(metal, w, h), 0, 1)
     half = w // 2
     fade = np.clip((half - np.abs(np.arange(w) - half)) / 3, 0, 1)   # feather the strip's sides
+    vfade = np.clip(np.minimum(np.arange(h) + 1, h - np.arange(h)) / 3, 0, 1)   # and its two ends
     xl = x0 - half
     out = rgb.copy()
     reg = out[top : hem + 1, xl : xl + w]
@@ -81,7 +80,7 @@ def make(g, src, detail, metal):
     if g["metal"] is not None:   # silver: the photo's light and shade on a silver base, not on the fabric
         silver = np.array(g["metal"], float) * np.clip(d / 1.8, 0.45, 1.25)[..., None]
         lit = lit * (1 - m[..., None]) + silver * m[..., None]
-    f = fade[None, :, None]
+    f = (vfade[:, None] * fade[None, :])[..., None]
     out[top : hem + 1, xl : xl + w] = reg * (1 - f) + lit * f
     return Image.fromarray(np.dstack([np.clip(out, 0, 255), alpha]).astype(np.uint8), "RGBA")
 
