@@ -857,3 +857,6 @@ h2 { font-size: 30px; }
 .bag-del:hover, .bag-del:focus-visible { background: rgba(127, 127, 127, .22); color: inherit; }
 .bag-list.has-del li { grid-template-columns: 52px 1fr auto auto; grid-template-areas: 'mini text price acts'; }
 .bag-list.has-del .bag-acts { gap: 0; }
+/* the batch row at checkout (options + the "Other" box): full width like the other choice rows */
+.batch-pick { display: grid; gap: 18px; }
+@media (min-width: 640px) { .form-grid > .batch-pick { grid-column: 1 / -1; } }

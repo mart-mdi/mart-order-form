@@ -52,9 +52,15 @@ export function detailsErrors(d: StudentDetails, round: FormRound): Partial<Reco
   if (p) e.phone = p
   const r = rollError(d.roll_no)
   if (r) e.roll_no = r
-  if (!round.student_batches.includes(d.batch)) e.batch = 'Pick your batch'
-  if (!round.courses.includes(d.course)) e.course = 'Pick your course'
-  if (!sectionsFor(d.course, round.sections).includes(d.section)) e.section = 'Pick your section'
+  // a listed batch, 'No batch', or an alum's own (PG'15)
+  if (!(round.student_batches.includes(d.batch) || d.batch === 'No batch' || /^PG'\d{2}$/.test(d.batch))) {
+    e.batch = d.batch.startsWith("PG'") ? "Type your batch: two digits after PG', e.g. 15" : 'Pick your batch'
+  }
+  // no batch (an alum or guest): no course or section to ask
+  if (d.batch !== 'No batch') {
+    if (!round.courses.includes(d.course)) e.course = 'Pick your course'
+    if (!sectionsFor(d.course, round.sections).includes(d.section)) e.section = 'Pick your section'
+  }
   return e
 }
 

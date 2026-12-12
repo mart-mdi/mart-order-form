@@ -34,8 +34,14 @@ describe('roll number', () => {
 
 describe('details', () => {
   it('needs batch, course and section from the round lists', () => {
-    const e = detailsErrors({ name: 'Asha', phone: '9876543210', roll_no: 'X123', batch: "PG'99", course: 'MBA', section: 'Z' }, round)
+    const e = detailsErrors({ name: 'Asha', phone: '9876543210', roll_no: 'X123', batch: '2026', course: 'MBA', section: 'Z' }, round)
     expect(Object.keys(e).sort()).toEqual(['batch', 'course', 'section'])
+    const ok = { name: 'Asha', phone: '9876543210', roll_no: 'X123', course: 'PGDM', section: 'A' }
+    expect(detailsErrors({ ...ok, batch: 'No batch' }, round).batch).toBeUndefined()
+    expect(detailsErrors({ ...ok, batch: "PG'15" }, round).batch).toBeUndefined()
+    expect(detailsErrors({ ...ok, batch: 'No batch', course: '', section: '' }, round)).toEqual({})
+    expect(Object.keys(detailsErrors({ ...ok, batch: "PG'15", course: '', section: '' }, round))).toEqual(['course', 'section'])
+    expect(detailsErrors({ ...ok, batch: "PG'" }, round).batch).toMatch(/two digits/)
   })
 })
 

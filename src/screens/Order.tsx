@@ -3,7 +3,7 @@ import { Choice, Field, useApi, useFileUrl, useToast } from '../components/ui'
 import type { AuthUser } from '../lib/api'
 import { friendlyError } from '../lib/api'
 import { compressImage } from '../lib/image'
-import { checkoutErrors, draftKey, fitToForm, lineToCart, linesTotal, restoreDraft, type Draft, type Line } from '../lib/order'
+import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, checkoutErrors, draftKey, fitToForm, lineToCart, linesTotal, restoreDraft, type Draft, type Line } from '../lib/order'
 import type { OrderForm, StudentDetails, SubmitResult } from '../lib/types'
 import { upiButtons } from '../lib/upi'
 import { detailsErrors, inr, normalisePhone, normaliseRoll, normaliseTxn, sectionsFor, txnError } from '../lib/validate'
@@ -86,6 +86,7 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
   const dErr = touched ? detailsErrors(details, round) : {}
   const tErr = touched ? txnError(draft.txn) : null
   const missing = checkoutErrors(draft, form)
+  const ownBatch = details.batch !== NO_BATCH && !round.student_batches.includes(details.batch) && details.batch !== ''
   // picking a course narrows the sections: drop a section it doesn't have, and pre-pick the only one (NA)
   const setCourse = (course: string) => setDraft((d) => {
     const opts = sectionsFor(course, round.sections)
@@ -124,7 +125,7 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
     try {
       const r = await api.submitOrder({
         campaignId: round.campaign_id,
-        details: { ...details, phone: normalisePhone(details.phone), roll_no: normaliseRoll(details.roll_no), name: details.name.trim() },
+        details: { ...details, ...(details.batch === NO_BATCH ? { course: '', section: '' } : {}), phone: normalisePhone(details.phone), roll_no: normaliseRoll(details.roll_no), name: details.name.trim() },
         items: bag.map(lineToCart),
         payment: { qr_id: form.qr.id, txn_id: normaliseTxn(draft.txn), screenshot_path: draft.shot },
       })
@@ -182,9 +183,25 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
             <Field label="Mobile number" error={dErr.phone} hint="MART calls this number when your order is ready.">
               {(a) => <input {...a} className="input" type="tel" inputMode="tel" autoComplete="tel" value={details.phone} onChange={(e) => set('phone')(e.target.value)} />}
             </Field>
-            <Choice legend="Batch" options={round.student_batches} value={details.batch} onChange={set('batch')} error={dErr.batch} variant="seg" />
+            <div className="batch-pick">
+              <Choice legend="Batch" options={[...round.student_batches, NO_BATCH, OTHER_BATCH]} value={ownBatch ? OTHER_BATCH : details.batch}
+                onChange={(b) => set('batch')(b === OTHER_BATCH ? (ownBatch ? details.batch : OWN_PREFIX) : b)} error={ownBatch ? null : dErr.batch} variant="seg" />
+              {ownBatch && (
+                <Field label="Your batch" error={dErr.batch} hint="Two digits, e.g. 15 for PG'15">
+                  {(a) => (
+                    <div className="print-wrap own-batch">
+                      <span className="own-prefix" aria-hidden="true">{OWN_PREFIX}</span>
+                      <input {...a} className="input print" inputMode="numeric" autoComplete="off" maxLength={2} placeholder="15" aria-label="Your batch year, two digits after PG'"
+                        value={details.batch.slice(OWN_PREFIX.length)} onChange={(e) => set('batch')(OWN_PREFIX + e.target.value.replace(/\D/g, '').slice(0, 2))} />
+                    </div>
+                  )}
+                </Field>
+              )}
+            </div>
+            {details.batch !== NO_BATCH && <>
             <Choice legend="Course" options={round.courses} value={details.course} onChange={setCourse} error={dErr.course} />
             <Choice legend="Section" options={sectionsFor(details.course, round.sections)} value={details.section} onChange={set('section')} error={dErr.section} />
+            </>}
           </div>
         </section>
 
