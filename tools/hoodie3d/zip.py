@@ -10,11 +10,15 @@ from PIL import Image, ImageDraw, ImageFilter
 DIR = sys.argv[1] if len(sys.argv) > 1 else "../../public/hoodie3d"
 SS = 4  # drawn 4x larger, then scaled down: smooth edges at the texture's small size
 
-# measured on each photo (texture pixels): bottom of the neckline's V, where the hood's two edges meet;
-# the middle of the hem rib; the seam on top of the rib (unused now); the bottom of the hem
+# measured on each photo (texture pixels): x = the body's centre line (the outline's midpoint, ~229 on
+# every row from hood to hem), top = where that line meets the hood's lower edge, hem = bottom of the hem.
+# The zip is a straight vertical line there: following the hood's off-centre V made it lean.
+# Metal: silver teeth and puller on sage, black on black.
 GEOM = {
-    "black": {"neck": (211, 127), "hem_x": 228, "rib": 442, "hem": 472},
-    "sage": {"neck": (212, 122), "hem_x": 231, "rib": 433, "hem": 471},
+    "black": {"x": 229, "top": 119, "hem": 472, "teeth": (34, 34, 37), "tick": (92, 94, 100),
+              "metal": (26, 26, 29), "shine": (96, 98, 105)},
+    "sage": {"x": 229, "top": 116, "hem": 471, "teeth": (168, 172, 178), "tick": (236, 238, 242),
+             "metal": (176, 180, 186), "shine": (246, 247, 250)},
 }
 VARIANTS = ["", "_none", "_20", "_26", "_28"]
 
@@ -29,8 +33,8 @@ def make(c, g, src):
     a = np.asarray(im).astype(float)
     rgb, alpha = a[..., :3], a[..., 3]
     fab = np.median(rgb[alpha > 250], axis=0)
-    (nx, ny), hx, rib, hem = g["neck"], g["hem_x"], g["rib"], g["hem"]
-    zx = lambda y: nx + (hx - nx) * (y - ny) / (hem - ny)   # the zip's line: neck to hem, following the photo's slight turn
+    nx, ny, hem = g["x"], g["top"], g["hem"]
+    zx = lambda y: nx   # straight down the body's centre
 
     def layer():
         L = Image.new("L", (W * SS, H * SS), 0)
@@ -67,9 +71,9 @@ def make(c, g, src):
         for xx in range(int(x - 2), int(x + 3)):
             core[y, xx] = max(0, 1 - abs(xx - x) / 1.9)
     core = np.clip(core, 0, 1)
-    teeth_c = fab * 0.42
+    teeth_c = np.array(g["teeth"], float)
     out = out * (1 - core[..., None] * 0.9) + teeth_c * (core[..., None] * 0.9)
-    tick = np.minimum(255, fab * 1.5 + 34)
+    tick = np.array(g["tick"], float)
     out = out + (tick - out) * (teeth * core * 0.55)[..., None]
 
     # puller: slider at the top of the zip and its tab hanging over it, gunmetal with a highlight
@@ -85,9 +89,9 @@ def make(c, g, src):
     ps = blur(down(pshadow), 1.2)
     out = out * (1 - 0.5 * ps[..., None])
     body, shine = down(pl), down(pli)
-    metal = np.array([52, 53, 57.0])
+    metal = np.array(g["metal"], float)
     out = out * (1 - body[..., None]) + metal * body[..., None]
-    out = out + (np.array([150, 152, 158.0]) - out) * (shine * body * 0.8)[..., None]
+    out = out + (np.array(g["shine"], float) - out) * (shine * body * 0.8)[..., None]
 
     res = np.dstack([np.clip(out, 0, 255), alpha]).astype(np.uint8)
     return Image.fromarray(res, "RGBA")
