@@ -109,6 +109,13 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
     }
   }
 
+  // the cross on an item in the summary: take it out of the bag; an empty bag goes back to the customiser
+  function removeItem(k: string) {
+    if (bag.length <= 1) onBack()
+    setDraft((d) => ({ ...d, bag: d.bag.filter((l) => l.key !== k) }))
+    toast('Item removed.')
+  }
+
   async function submit() {
     setTouched(true)
     if (missing.length || !form.qr || !draft.shot) return toast(missing[0] ?? 'Something is missing.')
@@ -232,7 +239,7 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
       <aside className="co-side" aria-labelledby="co-sum">
         <div className="co-card co-sum">
           <h2 id="co-sum">Your order</h2>
-          <BagList form={form} lines={bag} />
+          <BagList form={form} lines={bag} onRemove={removeItem} iconRemove />
           <button type="button" className="link small" onClick={onBack}>Change items</button>
           <div className="bag-total"><span>Total</span><b>{inr(total)}</b></div>
           <p className="co-warn">After you submit you can't change or cancel the order. Check sizes and names now.</p>

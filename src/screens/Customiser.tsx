@@ -1,5 +1,6 @@
-import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import type { ShirtView } from '../components/ShirtStage'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import sizeChart from '../assets/Images/Size Chart Boxy.jpeg'
+import { hoodieColour, type ShirtView } from '../components/ShirtStage'
 import SpinGarment from '../components/SpinGarment'
 import Snow from '../components/Snow'
 import { Choice, Field, Sheet, useFileUrl, useToast } from '../components/ui'
@@ -34,6 +35,9 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   const [view, setView] = useState<ShirtView>('back')
   // where the batch prints: the polo's PG'26 is on the back, the hoodie's "Batch of 2028" on the front
   const batchSide: ShirtView = theme.garment === 'hoodie' ? 'front' : 'back'
+  // the navy quarter-zip has a plain back: no name is taken for it
+  const noNameSku = theme.garment === 'hoodie' && !!product && hoodieColour(product.colour) === 'navy'
+  useEffect(() => { if (noNameSku && !wip.no_name) setDraft((d) => ({ ...d, wip: { ...d.wip, no_name: true } })) }, [noNameSku, wip.no_name, setDraft])
   const [shown, setShown] = useState(false)
   const [spin, setSpin] = useState(0)
   const [bump, setBump] = useState(0)
@@ -178,8 +182,15 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
         </section>
 
         <section className="cz-sec" id="pane-Name" role="tabpanel" aria-labelledby="tab-Name" data-on={tab === 'Name'}>
+          {noNameSku ? (
+            <div className="no-name-box">
+              <span className="cz-h">Name on the back</span>
+              <p>No name for this product</p>
+              <span className="fineprint">{wip.batch === NO_BATCH ? 'Nothing is printed on the back.' : 'Only the MDI logo and Established year on the right arm is printed.'}</span>
+            </div>
+          ) : (
           <Field label={<span className="cz-h">Name on the back</span>} error={errs.name}
-            hint={wip.no_name ? (wip.batch === NO_BATCH ? 'No name and no batch: nothing printed for you.' : 'Only the batch will be printed.') : `Letters, spaces, . ' and - · up to ${round.name_max}`}
+            hint={wip.no_name ? (wip.batch === NO_BATCH ? 'No name and no batch: nothing printed for you.' : 'Only the batch will be printed.') : `Up to ${round.name_max} characters`}
             aside={
               <label className="switch">
                 <input type="checkbox" checked={wip.no_name} onChange={(e) => { const on = e.target.checked; edit((l) => ({ ...l, no_name: on })); setView('back') }} />
@@ -196,6 +207,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
               </div>
             )}
           </Field>
+          )}
         </section>
 
         <section className="cz-sec" id="pane-Batch" role="tabpanel" aria-labelledby="tab-Batch" data-on={tab === 'Batch'}>
@@ -250,7 +262,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
       </Sheet>
       <Sheet open={sheet === 'size'} onClose={() => setSheet(null)} title="Size help">
         <p>{theme.sizeHelp}</p>
-        <p className="fineprint">The vendor's chart (chest and length in inches) goes here once MART has the numbers.</p>
+        <img className="sheet-photo" src={sizeChart} alt="Size chart: chest and length for each size" />
         {product?.allow_custom_size && <p>Need something else? Close this and tap <b>Not listed?</b> to type your measurements.</p>}
       </Sheet>
       <Sheet open={sheet === 'photo'} onClose={() => setSheet(null)} title={product?.name ?? 'Photo'}>
