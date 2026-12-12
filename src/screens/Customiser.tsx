@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import sizeChart from '../assets/Images/Size Chart Boxy.jpeg'
-import { hoodieColour, type ShirtView } from '../components/ShirtStage'
+import type { ShirtView } from '../components/ShirtStage'
 import SpinGarment from '../components/SpinGarment'
 import Snow from '../components/Snow'
 import { Choice, Field, Sheet, useFileUrl, useToast } from '../components/ui'
 import { swatch } from '../lib/colours'
 import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, isOwnBatch, itemCap, lineErrors, linesTotal, newLine, pickProduct, type Draft, type Line, type LineErrors } from '../lib/order'
+import { optionsNote, styleOf, stylesOn, type Style } from '../lib/style'
 import { useTheme } from '../lib/theme'
 import type { OrderForm } from '../lib/types'
 import { cleanPrintName, customSizeError, inr } from '../lib/validate'
 import BagList from './BagList'
 
-const TABS = ['Colour', 'Size', 'Name', 'Batch'] as const
+const TABS = ['Style', 'Colour', 'Size', 'Name', 'Batch'] as const
 type Tab = (typeof TABS)[number]
 const TAB_OF: Record<keyof LineErrors, Tab> = { product: 'Colour', size: 'Size', name: 'Name', batch: 'Batch' }
 
@@ -31,12 +32,19 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   const cap = itemCap(round)
   const { bag, wip, editing } = draft
   const product = form.products.find((p) => p.id === wip.product_id)
-  const [tab, setTab] = useState<Tab>('Colour')
+  // hoodie rounds can sell more than one style (pullover, full zip, quarter-zip): pick the style first,
+  // then only that style's colours are offered
+  const styles = theme.garment === 'hoodie' ? stylesOn(form.products) : []
+  const hasStyles = styles.length > 1
+  const style: Style | null = theme.garment === 'hoodie' && product ? styleOf(product) : null
+  const colourOptions = hasStyles && style ? form.products.filter((p) => styleOf(p) === style) : form.products
+  const tabs = hasStyles ? TABS : TABS.filter((t) => t !== 'Style')
+  const [tab, setTab] = useState<Tab>(hasStyles ? 'Style' : 'Colour')
   const [view, setView] = useState<ShirtView>('back')
   // where the batch prints: the polo's PG'26 is on the back, the hoodie's "Batch of 2028" on the front
   const batchSide: ShirtView = theme.garment === 'hoodie' ? 'front' : 'back'
   // the navy quarter-zip has a plain back: no name is taken for it
-  const noNameSku = theme.garment === 'hoodie' && !!product && hoodieColour(product.colour) === 'navy'
+  const noNameSku = style === 'Quarter zip'
   useEffect(() => { if (noNameSku && !wip.no_name) setDraft((d) => ({ ...d, wip: { ...d.wip, no_name: true } })) }, [noNameSku, wip.no_name, setDraft])
   const [shown, setShown] = useState(false)
   const [spin, setSpin] = useState(0)
@@ -59,6 +67,20 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   }
 
   const edit = (fn: (l: Line) => Line) => setDraft((d) => ({ ...d, wip: fn(d.wip) }))
+  const choose = (id: string) => {
+    const r = pickProduct(wip, form.products.find((x) => x.id === id)!)
+    edit(() => r.line)
+    if (r.note) toast(r.note)
+  }
+  // a new style keeps the colour when that style comes in it, else takes the style's first colour
+  const chooseStyle = (s: Style) => {
+    if (s === style) return
+    const inStyle = form.products.filter((p) => styleOf(p) === s)
+    const same = inStyle.find((p) => product && p.colour.trim().toLowerCase() === product.colour.trim().toLowerCase())
+    const next = same ?? inStyle[0]
+    if (next) choose(next.id)
+    setView('front')
+  }
 
   const commit = () => {
     if (full) return toast(`That's the most for one order (${cap}).`)
@@ -118,9 +140,9 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
         <p className="cz-word" aria-hidden="true">{theme.word}</p>
         <p className="cz-round">{round.title}{round.intro ? <><span aria-hidden="true"> ✦ </span>{round.intro}</> : null}</p>
         <span className="sparkle s1" aria-hidden="true" /><span className="sparkle s2" aria-hidden="true" /><span className="sparkle s3" aria-hidden="true" />
-        <SpinGarment garment={theme.garment} colour={product?.colour ?? ''} printName={printName} printBatch={wip.batch}
+        <SpinGarment garment={theme.garment} colour={product?.colour ?? ''} zip={style === 'Zipper'} printName={printName} printBatch={wip.batch}
           view={view} onView={setView} spin={spin}
-          label={`${product?.colour ?? ''} ${theme.noun}, ${view} view${printName ? `, ${printName} printed on the back` : ''}`} />
+          label={`${product?.colour ?? ''} ${style === 'Zipper' ? 'zip ' : style === 'Quarter zip' ? 'quarter-zip ' : ''}${theme.noun}, ${view} view${printName ? `, ${printName} printed on the back` : ''}`} />
         {spin > 0 && <span className="burst" key={spin} aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}</span>}
         <div className="cz-views" role="group" aria-label="Side">
           {(['front', 'back'] as const).map((v) => (
@@ -139,25 +161,33 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           <p className="cz-editing">Editing item {bag.findIndex((l) => l.key === editing) + 1} <button type="button" className="link" onClick={cancelEdit}>Cancel</button></p>
         )}
         <div className="cz-tabs" role="tablist" aria-label="Customise">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button key={t} type="button" role="tab" id={`tab-${t}`} aria-controls={`pane-${t}`} aria-selected={tab === t} className={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? 'bad' : ''}
               aria-invalid={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? true : undefined}
               onClick={() => { setTab(t); if (t === 'Name') setView('back'); if (t === 'Batch') setView(batchSide) }}>{t}</button>
           ))}
         </div>
 
+        {hasStyles && (
+          <section className="cz-sec" id="pane-Style" role="tabpanel" aria-labelledby="tab-Style" data-on={tab === 'Style'}>
+            <Choice legend={<span className="cz-h">Style</span>} variant="chips" options={styles} value={style ?? ''}
+              onChange={chooseStyle} />
+            {style && <p className="fineprint" style={{ margin: '12px 0 0' }}>{optionsNote(colourOptions.length)}: {colourOptions.map((p) => p.colour).join(', ')}.</p>}
+            {(styles.includes('Zipper') || styles.includes('No zipper')) && (
+              <p className="fineprint" style={{ margin: '6px 0 0' }}>Both the zipper and no-zipper hoodies have pockets.</p>
+            )}
+          </section>
+        )}
+
         <section className="cz-sec" id="pane-Colour" role="tabpanel" aria-labelledby="tab-Colour" data-on={tab === 'Colour'}>
-          <h2 className="cz-h">Colour</h2>
-          <Choice legend="Colour" hideLegend variant="swatches" options={form.products.map((p) => p.id)} value={product?.id ?? ''} error={errs.product}
-            onChange={(id) => {
-              const r = pickProduct(wip, form.products.find((x) => x.id === id)!)
-              edit(() => r.line)
-              if (r.note) toast(r.note)
-            }}
+          <h2 className="cz-h">Colour{hasStyles && style ? <span className="cz-sub"> · {style}</span> : null}</h2>
+          <Choice legend="Colour" hideLegend variant="swatches" options={colourOptions.map((p) => p.id)} value={product?.id ?? ''} error={errs.product}
+            onChange={choose}
             render={(id) => {
               const p = form.products.find((x) => x.id === id)!
               return <><i className="swatch" style={{ background: swatch(p.colour).base }} /><span className="sr-only">{p.colour}, {inr(p.price_inr)}</span></>
             }} />
+          {hasStyles && <p className="fineprint cz-note">{optionsNote(colourOptions.length)}</p>}
           <p className="cz-cap">
             <b>{product?.colour}</b> · {product ? lineName(product) : ''} · {inr(product?.price_inr ?? 0)}
             {photo && <> · <button type="button" className="link" onClick={() => setSheet('photo')}>See photo</button></>}

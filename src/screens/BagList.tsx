@@ -1,5 +1,6 @@
 import { Garment } from '../components/ShirtStage'
 import { lineToCart, priceOf, type Line } from '../lib/order'
+import { styleOf } from '../lib/style'
 import { useTheme } from '../lib/theme'
 import type { OrderForm } from '../lib/types'
 import { inr } from '../lib/validate'
@@ -15,10 +16,10 @@ export default function BagList({ form, lines, onEdit, onRemove, iconRemove }: {
         return (
           <li key={l.key}>
             <span className="bag-mini" aria-hidden="true">
-              <Garment garment={theme.garment} side="back" colour={p?.colour ?? ''} printName={c.print_name ?? ''} printBatch={c.print_batch} />
+              <Garment garment={theme.garment} side="back" colour={p?.colour ?? ''} zip={theme.garment === 'hoodie' && !!p && styleOf(p) === 'Zipper'} printName={c.print_name ?? ''} printBatch={c.print_batch} />
             </span>
             <span className="bag-text">
-              <b>{p?.colour ?? 'Item'} · <span className="print-face">{c.size}</span></b>
+              <b>{p?.colour ?? 'Item'}{theme.garment === 'hoodie' && p && styleOf(p) !== 'No zipper' ? ` ${styleOf(p).toLowerCase()}` : ''} · <span className="print-face">{c.size}</span></b>
               <small>{c.print_name ? <span className="print-face">{c.print_name}</span> : 'No name'} · {c.print_batch}</small>
             </span>
             <span className="bag-price">{inr(priceOf(form, l))}</span>

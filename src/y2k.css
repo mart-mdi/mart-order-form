@@ -112,6 +112,8 @@ body { background: var(--paper); }
 h2.cz-h { margin: 0 0 14px; }
 .cz-sec .opts.swatches { justify-content: center; }
 .cz-cap { text-align: center; color: var(--muted); margin: 14px 0 0; }
+.cz-h .cz-sub { color: var(--muted); font-weight: 600; }
+.cz-note { text-align: center; margin: 10px 0 0; }
 .cz-cap b { color: var(--ink); }
 .cz-editing { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; padding: 8px 14px; border-radius: 999px; background: var(--card-2); font-weight: 600; }
 .cz-cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
@@ -145,7 +147,7 @@ h2.cz-h { margin: 0 0 14px; }
   .cz-grip, .cz-tabs { display: none; }
   .cz-sec, .cz-sec[data-on='false'] { display: block; min-height: 0; }
   .cz-sec .opts.swatches { justify-content: flex-start; }
-  .cz-cap { text-align: left; }
+  .cz-cap, .cz-note { text-align: left; }
   .cz-cta { position: static; padding: 0; background: none; }
 }
 
