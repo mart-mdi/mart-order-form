@@ -41,10 +41,10 @@ describe('details', () => {
 
 describe('name on the back', () => {
   it('keeps only printable characters, in capitals, up to the max', () => {
-    expect(cleanPrintName('asha123', 12)).toBe('ASHA')
+    expect(cleanPrintName('asha123', 12)).toBe('ASHA123')
     expect(cleanPrintName("d'souza  jr.", 12)).toBe("D'SOUZA JR.")
     expect(cleanPrintName('abcdefghijklmnop', 12)).toBe('ABCDEFGHIJKL')
-    expect(cleanPrintName(' -asha', 12)).toBe('ASHA')
+    expect(cleanPrintName(' -asha', 12)).toBe('-ASHA')
   })
   it('matches the database rule', () => {
     expect(printNameError('ASHA', 12)).toBeNull()

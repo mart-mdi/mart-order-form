@@ -149,7 +149,7 @@ export function createDemoApi(): Api {
         const p = cur().find((x) => x.id === it.product_id && x.form.shown) ?? fail(`Item ${i + 1}: this product is not on the form`)
         if (!sizeOk({ ...p, ...p.form }, it.size)) fail(`Item ${i + 1}: pick a size from the list`)
         if (!(round.print_batches.includes(it.print_batch) || it.print_batch === NO_BATCH || ownBatchOk(it.print_batch))) fail(`Item ${i + 1}: pick the batch to print`)
-        if (it.print_name && printNameError(it.print_name, round.name_max)) fail(`Item ${i + 1}: name on the back can have letters, spaces, . ' - (max ${round.name_max})`)
+        if (it.print_name && printNameError(it.print_name, round.name_max)) fail(`Item ${i + 1}: name on the back is too long (max ${round.name_max})`)
       })
       const qr = qrs.find((q) => q.id === payment.qr_id && (q.active || (q.deactivated_at && Date.now() - Date.parse(q.deactivated_at) < 7.2e6)))
       if (!qr) fail('That payment QR is no longer in use. Reload the page and pay to the new QR.')

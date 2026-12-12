@@ -29,6 +29,21 @@ export function nameError(raw: string): string | null {
   return n.length > 80 ? 'That name is too long' : null
 }
 
+/** Sections that exist for a course: PGDM has A-F, PGDM-HRM and PGDM-IB only A and B, PGDM-BFS and PGDM-BN none (NA). */
+const COURSE_SECTIONS: Record<string, string[]> = {
+  'PGDM': ['A', 'B', 'C', 'D', 'E', 'F'],
+  'PGDM-HRM': ['A', 'B'],
+  'PGDM-IB': ['A', 'B'],
+  'PGDM-BFS': ['NA'],
+  'PGDM-BN': ['NA'],
+}
+export function sectionsFor(course: string, all: string[]): string[] {
+  const allowed = COURSE_SECTIONS[course.toUpperCase()]
+  if (!allowed) return all
+  const list = all.filter((x) => allowed.includes(x))
+  return list.length ? list : all
+}
+
 export function detailsErrors(d: StudentDetails, round: FormRound): Partial<Record<keyof StudentDetails, string>> {
   const e: Partial<Record<keyof StudentDetails, string>> = {}
   const n = nameError(d.name)
@@ -39,20 +54,19 @@ export function detailsErrors(d: StudentDetails, round: FormRound): Partial<Reco
   if (r) e.roll_no = r
   if (!round.student_batches.includes(d.batch)) e.batch = 'Pick your batch'
   if (!round.courses.includes(d.course)) e.course = 'Pick your course'
-  if (!round.sections.includes(d.section)) e.section = 'Pick your section'
+  if (!sectionsFor(d.course, round.sections).includes(d.section)) e.section = 'Pick your section'
   return e
 }
 
-/** What can be printed: letters, spaces, . ' - (in capitals). Returns the cleaned text. */
+/** What can be printed: any characters (in capitals); control characters and runs of spaces are dropped. */
 export function cleanPrintName(raw: string, max: number): string {
-  return raw.toUpperCase().replace(/[^A-Z .'-]/g, '').replace(/\s{2,}/g, ' ').replace(/^[^A-Z]+/, '').slice(0, max)
+  return Array.from(raw.toUpperCase().replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s{2,}/g, ' ').replace(/^\s+/, '')).slice(0, max).join('')
 }
 
 export function printNameError(name: string, max: number): string | null {
   const n = name.trim()
   if (!n) return null
-  if (n.length > max) return `At most ${max} letters`
-  return /^[A-Z][A-Z .'-]*$/.test(n) ? null : "Only letters, spaces, . ' and -"
+  return Array.from(n).length > max ? `At most ${max} characters` : null
 }
 
 export function customSizeError(size: string): string | null {

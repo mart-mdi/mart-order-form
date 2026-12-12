@@ -6,7 +6,7 @@ import { compressImage } from '../lib/image'
 import { checkoutErrors, draftKey, fitToForm, lineToCart, linesTotal, restoreDraft, type Draft, type Line } from '../lib/order'
 import type { OrderForm, StudentDetails, SubmitResult } from '../lib/types'
 import { upiButtons } from '../lib/upi'
-import { detailsErrors, inr, normalisePhone, normaliseRoll, normaliseTxn, txnError } from '../lib/validate'
+import { detailsErrors, inr, normalisePhone, normaliseRoll, normaliseTxn, sectionsFor, txnError } from '../lib/validate'
 import BagList from './BagList'
 import Customiser from './Customiser'
 
@@ -86,6 +86,12 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
   const dErr = touched ? detailsErrors(details, round) : {}
   const tErr = touched ? txnError(draft.txn) : null
   const missing = checkoutErrors(draft, form)
+  // picking a course narrows the sections: drop a section it doesn't have, and pre-pick the only one (NA)
+  const setCourse = (course: string) => setDraft((d) => {
+    const opts = sectionsFor(course, round.sections)
+    const section = opts.includes(d.details.section) ? d.details.section : opts.length === 1 ? opts[0] : ''
+    return { ...d, details: { ...d.details, course, section } }
+  })
   const set = (k: keyof StudentDetails) => (v: string) => setDraft((d) => ({ ...d, details: { ...d.details, [k]: v } }))
 
   async function pick(file: File | undefined) {
@@ -170,8 +176,8 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
               {(a) => <input {...a} className="input" type="tel" inputMode="tel" autoComplete="tel" value={details.phone} onChange={(e) => set('phone')(e.target.value)} />}
             </Field>
             <Choice legend="Batch" options={round.student_batches} value={details.batch} onChange={set('batch')} error={dErr.batch} variant="seg" />
-            <Choice legend="Course" options={round.courses} value={details.course} onChange={set('course')} error={dErr.course} />
-            <Choice legend="Section" options={round.sections} value={details.section} onChange={set('section')} error={dErr.section} />
+            <Choice legend="Course" options={round.courses} value={details.course} onChange={setCourse} error={dErr.course} />
+            <Choice legend="Section" options={sectionsFor(details.course, round.sections)} value={details.section} onChange={set('section')} error={dErr.section} />
           </div>
         </section>
 
