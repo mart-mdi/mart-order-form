@@ -15,17 +15,18 @@ from PIL import Image
 DIR = sys.argv[1] if len(sys.argv) > 1 else "../../public/hoodie3d"
 
 # the source strip: zip from the neck seam (TOP) to the bottom of the hem rib (HEM)
-SRC, TOP, HEM, HALF = "raw_zip_black.jpg", 60, 2355, 75
+SRC, TOP, HEM, HALF = "raw_zip_black.jpg", 60, 2372, 75
 # the coil's centre (y, x), read off ruler crops of the photo: an automatic tracker drifted at both
 # ends, where the teeth open round the puller and where the zip curves through the hem rib
 COIL = [(60, 161), (200, 162), (550, 156), (850, 162), (1200, 160), (1300, 156), (1600, 162),
-        (1850, 167), (1950, 170), (2150, 177), (2250, 186), (2310, 197), (2330, 205), (2355, 215)]
+        (1850, 167), (1950, 170), (2150, 177), (2250, 186), (2310, 197), (2330, 205), (2355, 215), (2372, 219)]
 
-# texture pixels, measured on each pullover photo: x = the body's centre line (the outline's
-# midpoint, ~229 on every row), top = where it meets the hood's lower edge, hem = bottom of the hem
+# texture pixels, measured on each pullover photo: neck = the V where the hood's two edges meet (the
+# zip starts between them); x = the body's centre line (the outline's midpoint, ~229 on every row);
+# hem = the garment's bottom edge at the centre (the zip's end stop sits on it)
 GEOM = {
-    "black": {"x": 229, "top": 119, "hem": 472, "metal": None},
-    "sage": {"x": 229, "top": 116, "hem": 471, "metal": (158, 162, 168)},
+    "black": {"neck": (212, 124), "x": 229, "hem": 496, "metal": None},
+    "sage": {"neck": (213, 121), "x": 229, "hem": 495, "metal": (158, 162, 168)},
 }
 VARIANTS = ["", "_none", "_20", "_26", "_28"]
 
@@ -64,14 +65,25 @@ def fit(a, w, h):
 def make(g, src, detail, metal):
     a = np.asarray(Image.open(src).convert("RGBA")).astype(float)
     rgb, alpha = a[..., :3], a[..., 3]
-    x0, top, hem = g["x"], g["top"], g["hem"]
+    (nx, top), x0, hem = g["neck"], g["x"], g["hem"]
     h = hem - top + 1
+    # straight down the centre through the body, bending over to the hood's V only near the neck
+    xc = x0 - (x0 - nx) * (1 - np.arange(h) / (h - 1)) ** 3
     w = int(round(detail.shape[1] * h / detail.shape[0])) | 1   # photo -> texture ~0.15 (the MDI logo agrees)
     d, m = fit(detail, w, h), np.clip(fit(metal, w, h), 0, 1)
     half = w // 2
     fade = np.clip((half - np.abs(np.arange(w) - half)) / 3, 0, 1)   # feather the strip's sides
-    vfade = np.clip(np.minimum(np.arange(h) + 1, h - np.arange(h)) / 3, 0, 1)   # and its two ends
-    xl = x0 - half
+    vfade = np.clip(np.minimum((np.arange(h) + 1) / 3, h - np.arange(h)), 0, 1)   # and its top (the stop stays crisp)
+    # lay each row at its own x (sub-pixel): strip column u lands on texture x = xc - half + u
+    X0 = int(np.floor(xc.min())) - half - 2
+    W = int(np.ceil(xc.max())) + half + 3 - X0
+    D, M, F = np.ones((h, W)), np.zeros((h, W)), np.zeros((h, W))
+    for r in range(h):
+        u = np.arange(W) + X0 - (xc[r] - half)
+        D[r] = np.interp(u, np.arange(w), d[r], left=1, right=1)
+        M[r] = np.interp(u, np.arange(w), m[r], left=0, right=0)
+        F[r] = np.interp(u, np.arange(w), fade, left=0, right=0)
+    d, m, fade, xl, w = D, M, F, X0, W
     out = rgb.copy()
     reg = out[top : hem + 1, xl : xl + w]
     # fabric: the placket's folds and stitching, but no lint specks; metal: the coil's sheen, a touch stronger
@@ -80,7 +92,7 @@ def make(g, src, detail, metal):
     if g["metal"] is not None:   # silver: the photo's light and shade on a silver base, not on the fabric
         silver = np.array(g["metal"], float) * np.clip(d / 1.8, 0.45, 1.25)[..., None]
         lit = lit * (1 - m[..., None]) + silver * m[..., None]
-    f = (vfade[:, None] * fade[None, :])[..., None]
+    f = (vfade[:, None] * fade)[..., None]
     out[top : hem + 1, xl : xl + w] = reg * (1 - f) + lit * f
     return Image.fromarray(np.dstack([np.clip(out, 0, 255), alpha]).astype(np.uint8), "RGBA")
 
