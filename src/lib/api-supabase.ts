@@ -71,7 +71,11 @@ export function createSupabaseApi(): Api {
     },
 
     async getForm() {
-      return ok(await sb.rpc('get_order_form')) as OrderForm
+      const [form, deadline] = await Promise.all([sb.rpc('get_order_form'), sb.rpc('form_deadline')])
+      const f = ok(form) as OrderForm
+      // the countdown is extra: a database without form_deadline() (or any hiccup) just shows none
+      if (f.round) f.round.closes_at = deadline.error ? null : ((deadline.data as string | null) ?? null)
+      return f
     },
 
     async fileUrl(bucket, path) {
