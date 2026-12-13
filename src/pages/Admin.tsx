@@ -128,7 +128,7 @@ function RoundCard({ round, run }: { round: AdminRound; run: Run }) {
   const [title, setTitle] = useState(f?.title ?? '')
   const [intro, setIntro] = useState(f?.intro ?? '')
   const [cap, setCap] = useState(f?.item_cap ?? 6)
-  const [nameMax, setNameMax] = useState(f?.name_max ?? 12)
+  const [nameMax, setNameMax] = useState(f?.name_max ?? 15)
   const [teamOnly, setTeamOnly] = useState(f?.team_only ?? false)
   const [deadline, setDeadline] = useState(toLocalInput(f?.closes_at))
   // the database has the deadline column once it sends closes_at (even as null)
@@ -139,7 +139,7 @@ function RoundCard({ round, run }: { round: AdminRound; run: Run }) {
     setTitle(round.form?.title ?? '')
     setIntro(round.form?.intro ?? '')
     setCap(round.form?.item_cap ?? 6)
-    setNameMax(round.form?.name_max ?? 12)
+    setNameMax(round.form?.name_max ?? 15)
   }, [round])
   const open = !!f?.is_open
   return (
@@ -190,7 +190,7 @@ function RoundCard({ round, run }: { round: AdminRound; run: Run }) {
       </div>
       <button type="button" className="btn ghost"
         onClick={() => void run(() => api.admin.saveRound(round.campaign_id, {
-          title: title.trim() || null, intro: intro.trim() || null, team_only: teamOnly, item_cap: Math.min(6, Math.max(1, cap || 6)), name_max: Math.min(30, Math.max(1, nameMax || 12)),
+          title: title.trim() || null, intro: intro.trim() || null, team_only: teamOnly, item_cap: Math.min(6, Math.max(1, cap || 6)), name_max: Math.min(30, Math.max(1, nameMax || 15)),
           // only sent once the database has the column, so saving works before the update too
           ...(canDeadline ? { closes_at: fromLocalInput(deadline) } : {}),
         }), 'Saved')}>
