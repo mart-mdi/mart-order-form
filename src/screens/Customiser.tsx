@@ -6,6 +6,7 @@ import Snow from '../components/Snow'
 import { Choice, Field, Sheet, useFileUrl, useToast } from '../components/ui'
 import { swatch } from '../lib/colours'
 import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, isOwnBatch, itemCap, lineErrors, linesTotal, newLine, pickProduct, type Draft, type Line, type LineErrors } from '../lib/order'
+import Countdown from '../components/Countdown'
 import { optionsNote, styleOf, stylesOn, type Style } from '../lib/style'
 import { useTheme } from '../lib/theme'
 import type { OrderForm } from '../lib/types'
@@ -149,6 +150,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             <button key={v} type="button" className="pill" aria-pressed={view === v} onClick={() => setView(v)}>{v === 'front' ? 'Front' : 'Back'}</button>
           ))}
         </div>
+        <Countdown closesAt={round.closes_at} />
         {theme.samples && <p className="cz-samples">{theme.samples}</p>}
         <p className="cz-hint" aria-hidden="true">Drag to spin <span>↻</span></p>
         <button type="button" className="bag-btn" key={bump} onClick={() => setSheet('bag')} aria-label={`Bag, ${bag.length} ${bag.length === 1 ? 'item' : 'items'}`}>

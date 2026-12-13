@@ -8,6 +8,7 @@ import { clampBox, cropImage, startBox, type Box } from '../lib/crop'
 import { THEMES, THEME_IDS, resolveTheme, type ThemeId } from '../lib/theme'
 import type { AdminProduct, AdminQr, AdminRound, AdminState, QrRotation } from '../lib/types'
 import { inr } from '../lib/validate'
+import { deadlineText, fromLocalInput, toLocalInput } from '../lib/countdown'
 
 export default function Admin({ onLook }: { onLook(): void }) {
   const api = useApi()
@@ -124,7 +125,11 @@ function RoundCard({ round, run }: { round: AdminRound; run: Run }) {
   const [cap, setCap] = useState(f?.item_cap ?? 6)
   const [nameMax, setNameMax] = useState(f?.name_max ?? 12)
   const [teamOnly, setTeamOnly] = useState(f?.team_only ?? false)
+  const [deadline, setDeadline] = useState(toLocalInput(f?.closes_at))
+  // the database has the deadline column once it sends closes_at (even as null)
+  const canDeadline = !!f && 'closes_at' in f
   useEffect(() => {
+    setDeadline(toLocalInput(round.form?.closes_at))
     setTeamOnly(round.form?.team_only ?? false)
     setTitle(round.form?.title ?? '')
     setIntro(round.form?.intro ?? '')
@@ -159,6 +164,17 @@ function RoundCard({ round, run }: { round: AdminRound; run: Run }) {
       <Field label="Note under the title" hint="e.g. when orders close, where to collect">
           {(a) => <textarea {...a} className="input" rows={2} value={intro} onChange={(e) => setIntro(e.target.value)} />}
         </Field>
+      <Field label="Order deadline (India time)"
+        hint={!f ? 'Save the round settings once, then set the deadline.' : !canDeadline ? 'Needs the database update (migration 20261213150000) first.'
+          : deadline ? `Students see a countdown to ${deadlineText(fromLocalInput(deadline) ?? '')} beside the ${round.form?.theme === 'hoodies' ? 'hoodie' : 'shirt'}. The form doesn’t close by itself: close it here.`
+          : 'Empty = no countdown.'}>
+        {(a) => (
+          <div className="row" style={{ gap: 8 }}>
+            <input {...a} className="input" type="datetime-local" value={deadline} disabled={!canDeadline} onChange={(e) => setDeadline(e.target.value)} />
+            {deadline && <button type="button" className="btn ghost sm" onClick={() => setDeadline('')}>Clear</button>}
+          </div>
+        )}
+      </Field>
       <div className="two">
         <Field label="Items per order (max 6)">
           {(a) => <input {...a} className="input" type="number" min={1} max={6} value={cap} onChange={(e) => setCap(Number(e.target.value))} />}
@@ -170,6 +186,8 @@ function RoundCard({ round, run }: { round: AdminRound; run: Run }) {
       <button type="button" className="btn ghost"
         onClick={() => void run(() => api.admin.saveRound(round.campaign_id, {
           title: title.trim() || null, intro: intro.trim() || null, team_only: teamOnly, item_cap: Math.min(6, Math.max(1, cap || 6)), name_max: Math.min(30, Math.max(1, nameMax || 12)),
+          // only sent once the database has the column, so saving works before the update too
+          ...(canDeadline ? { closes_at: fromLocalInput(deadline) } : {}),
         }), 'Saved')}>
         Save round settings
       </button>

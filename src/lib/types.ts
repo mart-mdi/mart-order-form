@@ -12,6 +12,8 @@ export interface FormRound {
   name_max: number
   /** only active MART team members can see and order in this round */
   team_only: boolean
+  /** order deadline (ISO time) for the countdown; null/absent = none set */
+  closes_at?: string | null
 }
 
 export interface FormProduct {
@@ -98,6 +100,8 @@ export interface AdminFormRound {
   team_only: boolean
   /** look on the order form; set by MART super admins only (missing before the migration) */
   theme?: 'tees' | 'hoodies'
+  /** order deadline for the countdown (absent before migration 20261213150000) */
+  closes_at?: string | null
 }
 
 export interface AdminProduct {
