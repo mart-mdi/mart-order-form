@@ -46,7 +46,18 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   const batchSide: ShirtView = theme.garment === 'hoodie' ? 'front' : 'back'
   // the navy quarter-zip has a plain back: no name is taken for it
   const noNameSku = style === 'Quarter zip'
-  useEffect(() => { if (noNameSku && !wip.no_name) setDraft((d) => ({ ...d, wip: { ...d.wip, no_name: true } })) }, [noNameSku, wip.no_name, setDraft])
+  // "No name" is switched on for the quarter-zip only while it is the quarter-zip: moving to another style
+  // switches it off again (unless the student had switched it on themselves before)
+  const forcedNoName = useRef(false)
+  useEffect(() => {
+    if (noNameSku && !wip.no_name) {
+      forcedNoName.current = true
+      setDraft((d) => ({ ...d, wip: { ...d.wip, no_name: true } }))
+    } else if (!noNameSku && forcedNoName.current) {
+      forcedNoName.current = false
+      if (wip.no_name) setDraft((d) => ({ ...d, wip: { ...d.wip, no_name: false } }))
+    }
+  }, [noNameSku, wip.no_name, setDraft])
   const [shown, setShown] = useState(false)
   const [spin, setSpin] = useState(0)
   const [bump, setBump] = useState(0)
