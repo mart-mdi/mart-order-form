@@ -4,6 +4,16 @@ import type { FormProduct, FormRound, StudentDetails } from './types'
 
 export const MAX_ITEMS = 6
 
+/** Batch choices besides the round's list: no batch, or another batch typed as PG' and two digits (e.g. an alum's). */
+export const NO_BATCH = 'No batch'
+export const OTHER_BATCH = 'Other'
+export const OWN_PREFIX = "PG'"
+/** a typed batch: anything that isn't in the round's list and isn't No batch */
+export const isOwnBatch = (batches: readonly string[], b: string) => b !== NO_BATCH && !batches.includes(b)
+export const ownBatchOk = (b: string) => /^PG'\d{2}$/.test(b)
+/** the round's batches, No batch, or another PG'NN (database: form_print_batch()) */
+export const batchOk = (batches: readonly string[], b: string) => batches.includes(b) || b === NO_BATCH || ownBatchOk(b)
+
 /** "+91 98765 43210" -> "9876543210" */
 export function normalisePhone(raw: string): string {
   const s = raw.replace(/[\s-]/g, '')
@@ -52,7 +62,9 @@ export function detailsErrors(d: StudentDetails, round: FormRound): Partial<Reco
   if (p) e.phone = p
   const r = rollError(d.roll_no)
   if (r) e.roll_no = r
-  if (!round.student_batches.includes(d.batch)) e.batch = 'Pick your batch'
+  if (!batchOk(round.student_batches, d.batch)) {
+    e.batch = d.batch && isOwnBatch(round.student_batches, d.batch) ? "Type your batch: two digits after PG', e.g. 15" : 'Pick your batch'
+  }
   if (!round.courses.includes(d.course)) e.course = 'Pick your course'
   if (!sectionsFor(d.course, round.sections).includes(d.section)) e.section = 'Pick your section'
   return e
