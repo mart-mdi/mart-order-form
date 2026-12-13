@@ -70,6 +70,12 @@ export function createSupabaseApi(): Api {
       return error ? 'tees' : resolveTheme(data).id
     },
 
+    async getDeadline() {
+      // for the sign-in page; signed-out visitors may read it from 20261213160000 (before that: none shown)
+      const { data, error } = await sb.rpc('form_deadline')
+      return error ? null : ((data as string | null) ?? null)
+    },
+
     async getForm() {
       const [form, deadline] = await Promise.all([sb.rpc('get_order_form'), sb.rpc('form_deadline')])
       const f = ok(form) as OrderForm

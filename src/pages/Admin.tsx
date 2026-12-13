@@ -72,7 +72,12 @@ export default function Admin({ onLook }: { onLook(): void }) {
           <h2>Payment QR</h2>
           <p className="note">One QR is live at a time. QRs in the rotation take turns by themselves: 10 orders each in round 1, then 5 each from round 2 on. Students whose QR doesn&apos;t work can switch to another QR in the rotation. Orders started on a QR taken down still go through for 2 hours. A QR that isn&apos;t live can be deleted.</p>
           {rot && rotation.length > 0 && <p className="fineprint">Round {rot.round} · the live QR has had {rot.used} of its {rot.cap} orders.</p>}
-          {[...rotation, ...state.qrs.filter((q) => q.rotation_pos == null)].map((q) => <QrRow key={q.id} q={q} rotation={rotation} run={run} />)}
+          {state.qrs.length > 0 && (
+            // its own scroll area, so "Take the live QR down" and "Add a QR" stay in reach however many QRs there are
+            <div className="qr-list" tabIndex={0} aria-label={`Payment QRs (${state.qrs.length})`}>
+              {[...rotation, ...state.qrs.filter((q) => q.rotation_pos == null)].map((q) => <QrRow key={q.id} q={q} rotation={rotation} run={run} />)}
+            </div>
+          )}
           {state.qrs.some((q) => q.active) && (
             <button type="button" className="btn ghost" onClick={() => void run(() => api.admin.setActiveQr(null), 'No QR is live now')}>Take the live QR down</button>
           )}
@@ -251,9 +256,10 @@ function QrRow({ q, rotation, run }: { q: AdminQr; rotation: AdminQr[]; run: Run
   return (
     <div className={`card row qr-row ${q.active ? 'live' : ''}`}>
       {img ? <img className="thumb" src={img} alt={`QR for ${q.payee_name}`} /> : <span className="thumb" />}
-      <div className="grow">
+      <div className="grow qr-info">
         <b>{q.payee_name}</b>
-        <div className="fineprint">{q.upi_id ?? 'No UPI ID'}{q.rotation_pos != null && ` · rotation #${q.rotation_pos}`}</div>
+        <div className="fineprint">{q.upi_id ?? 'No UPI ID'}</div>
+        {q.rotation_pos != null && <div className="fineprint">Rotation #{q.rotation_pos}</div>}
       </div>
       <div className="row qr-actions">
         {q.rotation_pos == null

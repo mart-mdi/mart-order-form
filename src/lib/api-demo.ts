@@ -113,6 +113,11 @@ export function createDemoApi(): Api {
       return round.is_open ? round.theme : 'tees'
     },
 
+    async getDeadline() {
+      await delay(60)
+      return round.is_open ? round.closes_at : null
+    },
+
     async getForm() {
       await delay()
       const active = qrs.find((q) => q.active)

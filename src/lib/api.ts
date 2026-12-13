@@ -23,6 +23,8 @@ export interface Api {
   getForm(): Promise<OrderForm>
   /** The open round's look ('tees' when unknown). Works before sign-in. */
   getLook(): Promise<ThemeId>
+  /** The open round's order deadline (ISO) for the countdown, or null. Works before sign-in; never throws. */
+  getDeadline(): Promise<string | null>
   /** A short-lived link to a private file (QR image, product photo, own screenshot). */
   fileUrl(bucket: Bucket, path: string): Promise<string>
   /** Uploads the (already compressed) screenshot into the student's own folder; returns its path. */
