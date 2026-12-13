@@ -3,7 +3,7 @@
 
 /** The price less the percentage, rounded up to the next 10 rupees: 1199 at 10% -> 1080. No discount = the price. */
 export const discountedPrice = (price: number, pct: number) =>
-  pct > 0 ? Math.ceil((price * (100 - pct)) / 1000) * 10 : price
+  pct > 0 ? Math.ceil((price * (100 - pct)) / 2000) * 20 : price
 
 /** Email IDs typed or pasted into the Admin box: one per line, or separated by commas, spaces or semicolons. */
 export const parseEmails = (text: string) =>

@@ -4,9 +4,9 @@ import { discountedPrice, parseEmails } from './discount'
 describe('discountedPrice (same as public.form_price)', () => {
   it('takes the percentage off and rounds up to the next 10 rupees', () => {
     expect(discountedPrice(1199, 10)).toBe(1080)
-    expect(discountedPrice(1299, 10)).toBe(1170)
-    expect(discountedPrice(699, 10)).toBe(630)
-    expect(discountedPrice(1049, 10)).toBe(950)
+    expect(discountedPrice(1299, 10)).toBe(1180)
+    expect(discountedPrice(699, 10)).toBe(640)
+    expect(discountedPrice(1049, 10)).toBe(960)
     expect(discountedPrice(699, 20)).toBe(560)
     expect(discountedPrice(1000, 10)).toBe(900)
   })

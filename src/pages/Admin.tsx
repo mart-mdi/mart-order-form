@@ -173,7 +173,7 @@ function DiscountCard({ round }: { round: AdminRound }) {
       </div>
       {err ? <p className="error" role="alert">{err}</p> : !saved ? <p className="note">Loading…</p> : (
         <>
-          <p className="note">Whoever signs in with one of these Google accounts sees “{pctOk ? pct : '…'}% off for MART members” and pays that much less, rounded up to the next ₹10
+          <p className="note">Whoever signs in with one of these Google accounts sees “{pctOk ? pct : '…'}% off for MART members” and pays that much less, rounded up to the next ₹20
             {pctOk && prices.length > 0 && <> ({prices.map((p) => `${inr(p)} → ${inr(discountedPrice(p, pct))}`).join(', ')})</>}, and can order at most {maxOk ? maxItems : '…'} {maxItems === 1 ? 'item' : 'items'} per order. Everyone else pays the full price and keeps the usual limit ({round.form?.item_cap ?? 6}).</p>
           <div className="two">
             <Field label="Discount (%)">
