@@ -1,5 +1,6 @@
 import type { ThemeId } from './theme'
 import type {
+  DiscountList,
   AdminFormRound, AdminState, CartItem, MyOrder, OrderForm, PaymentQr, ProductPatch, QrRotation, StudentDetails, SubmitResult,
 } from './types'
 
@@ -57,6 +58,10 @@ export interface Api {
     /** MART super admin? Only they can change a round's theme. */
     isSuper(): Promise<boolean>
     setTheme(campaignId: string, theme: ThemeId): Promise<void>
+    /** The round's discount: the percentage and the email IDs that get it. */
+    discounts(campaignId: string): Promise<DiscountList>
+    /** Replace the round's discount list and listed emails' item limit; returns how many emails are on it. */
+    saveDiscounts(campaignId: string, pct: number, emails: string[], maxItems: number): Promise<number>
   }
 }
 

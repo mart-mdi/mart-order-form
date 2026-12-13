@@ -95,7 +95,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   }
 
   const commit = () => {
-    if (full) return toast(`That's the most for one order (${cap}).`)
+    if (full) return toast((round.discount_pct ?? 0) > 0 ? `MART members can order up to ${cap} ${cap === 1 ? 'item' : 'items'} per order.` : `That's the most for one order (${cap}).`)
     const e = lineErrors(wip, form)
     const first = Object.keys(e)[0] as keyof LineErrors | undefined
     if (first) {
@@ -208,7 +208,11 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             }} />
           {hasStyles && <p className="fineprint cz-note">{optionsNote(colourOptions.length)}</p>}
           <p className="cz-cap">
-            <b>{product?.colour}</b> · {product ? lineName(product) : ''} · {inr(product?.price_inr ?? 0)}
+            <b>{product?.colour}</b> · {product ? lineName(product) : ''} ·{' '}
+            {product && (product.list_price_inr ?? 0) > product.price_inr ? (
+              // on the round's discount list: the full price struck through, then what they pay
+              <><s className="was">{inr(product.list_price_inr!)}</s> <b>{inr(product.price_inr)}</b> <span className="off">{round.discount_pct}% off</span></>
+            ) : inr(product?.price_inr ?? 0)}
             {photo && <> · <button type="button" className="link" onClick={() => setSheet('photo')}>See photo</button></>}
           </p>
         </section>
@@ -286,6 +290,14 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           )}
         </section>
 
+        {(round.discount_pct ?? 0) > 0 && product && (
+          // listed emails: said right by the price they pay, on phones and laptops
+          <p className="cz-deal">
+            <b>{round.discount_pct}% off for MART members</b>
+            {(product.list_price_inr ?? 0) > product.price_inr && <> · <s>{inr(product.list_price_inr!)}</s> {inr(product.price_inr)}</>}
+            {' '}· max {cap} per order
+          </p>
+        )}
         <div className={`cz-cta${nextTab ? ' has-next' : ''}`}>
           {nextTab && (
             <button type="button" className="btn cz-next" onClick={() => openTab(nextTab)} aria-controls={`pane-${nextTab}`}>

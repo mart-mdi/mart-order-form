@@ -9,6 +9,7 @@ import { THEMES, THEME_IDS, resolveTheme, type ThemeId } from '../lib/theme'
 import type { AdminProduct, AdminQr, AdminRound, AdminState, QrRotation } from '../lib/types'
 import { inr } from '../lib/validate'
 import { deadlineText, fromLocalInput, toLocalInput } from '../lib/countdown'
+import { discountedPrice, parseEmails } from '../lib/discount'
 
 export default function Admin({ onLook }: { onLook(): void }) {
   const api = useApi()
@@ -68,6 +69,7 @@ export default function Admin({ onLook }: { onLook(): void }) {
         <div className="admin-col">
           <h2>Round</h2>
           {round && <RoundCard round={round} run={run} />}
+          {round && <DiscountCard key={round.campaign_id} round={round} />}
           {round && <LookCard round={round} isSuper={isSuper} run={run} onLook={onLook} />}
           <h2>Payment QR</h2>
           <p className="note">One QR is live at a time. QRs in the rotation take turns by themselves: 10 orders each in round 1, then 5 each from round 2 on. Students whose QR doesn&apos;t work can switch to another QR in the rotation. Orders started on a QR taken down still go through for 2 hours. A QR that isn&apos;t live can be deleted.</p>
@@ -117,6 +119,76 @@ function LookCard({ round, isSuper, run, onLook }: { round: AdminRound; isSuper:
         </>
       ) : (
         <p className="note">Set by MART super admins.</p>
+      )}
+    </div>
+  )
+}
+
+/** A discount for listed email IDs (e.g. MART members). Whoever signs in with one sees and pays less;
+ *  the database checks the signed-in email when the order is sent. */
+function DiscountCard({ round }: { round: AdminRound }) {
+  const api = useApi()
+  const toast = useToast()
+  const [pct, setPct] = useState(10)
+  const [maxItems, setMaxItems] = useState(2)
+  const [text, setText] = useState('')
+  const [saved, setSaved] = useState<{ pct: number; maxItems: number; emails: string[] } | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let live = true
+    api.admin.discounts(round.campaign_id).then(
+      (d) => { if (live) { setPct(d.pct); setMaxItems(d.max_items ?? 2); setText(d.emails.join('\n')); setSaved({ pct: d.pct, maxItems: d.max_items ?? 2, emails: d.emails }) } },
+      (e) => { if (live) setErr(friendlyError(e)) })
+    return () => { live = false }
+  }, [api, round.campaign_id])
+
+  const emails = parseEmails(text)
+  const pctOk = Number.isInteger(pct) && pct >= 1 && pct <= 90
+  const maxOk = Number.isInteger(maxItems) && maxItems >= 1 && maxItems <= 6
+  const dirty = !!saved && (pct !== saved.pct || maxItems !== saved.maxItems || emails.join('\n') !== saved.emails.join('\n'))
+  // an example from this round's products: ₹1,199 -> ₹1,080
+  const prices = [...new Set(round.products.map((p) => p.price_inr))].sort((a, b) => a - b).slice(0, 3)
+  const save = async () => {
+    if (!pctOk) return toast('The discount must be between 1% and 90%')
+    if (!maxOk) return toast('Items per order must be between 1 and 6')
+    setBusy(true)
+    try {
+      const n = await api.admin.saveDiscounts(round.campaign_id, pct, emails, maxItems)
+      setSaved({ pct, maxItems, emails })
+      setText(emails.join('\n'))
+      toast(n ? `${n} ${n === 1 ? 'email gets' : 'emails get'} ${pct}% off` : 'Discount list cleared: everyone pays the full price')
+    } catch (e) {
+      toast(friendlyError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="card stack discount-card">
+      <div className="row-between">
+        <b>MART member discount</b>
+        <span className={saved?.emails.length ? 'badge ok' : 'badge'}>{saved ? (saved.emails.length ? `${saved.emails.length} · ${saved.pct}% off` : 'Off') : '…'}</span>
+      </div>
+      {err ? <p className="error" role="alert">{err}</p> : !saved ? <p className="note">Loading…</p> : (
+        <>
+          <p className="note">Whoever signs in with one of these Google accounts sees “{pctOk ? pct : '…'}% off for MART members” and pays that much less, rounded up to the next ₹20
+            {pctOk && prices.length > 0 && <> ({prices.map((p) => `${inr(p)} → ${inr(discountedPrice(p, pct))}`).join(', ')})</>}, and can order at most {maxOk ? maxItems : '…'} {maxItems === 1 ? 'item' : 'items'} per order. Everyone else pays the full price and keeps the usual limit ({round.form?.item_cap ?? 6}).</p>
+          <div className="two">
+            <Field label="Discount (%)">
+              {(a) => <input {...a} className="input" type="number" min={1} max={90} value={Number.isNaN(pct) ? '' : pct} onChange={(e) => setPct(e.target.valueAsNumber)} />}
+            </Field>
+            <Field label="Items per order (members)">
+              {(a) => <input {...a} className="input" type="number" min={1} max={6} value={Number.isNaN(maxItems) ? '' : maxItems} onChange={(e) => setMaxItems(e.target.valueAsNumber)} />}
+            </Field>
+          </div>
+          <Field label="MART members' email IDs" hint={`One per line (or separated by commas). ${emails.length} ${emails.length === 1 ? 'email' : 'emails'}.`}>
+            {(a) => <textarea {...a} className="input" rows={5} spellCheck={false} autoCapitalize="off" placeholder={'name.pgdm26@mdi.ac.in\nanother.pgdm25@mdi.ac.in'}
+              value={text} onChange={(e) => setText(e.target.value)} />}
+          </Field>
+          <button type="button" className="btn ghost" onClick={() => void save()} disabled={busy || !dirty}>{busy ? 'Saving…' : dirty ? 'Save discount list' : 'Saved'}</button>
+        </>
       )}
     </div>
   )
