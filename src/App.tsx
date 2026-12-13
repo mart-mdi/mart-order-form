@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import Countdown from './components/Countdown'
 import Snow from './components/Snow'
 import SpinGarment from './components/SpinGarment'
 import { ApiCtx, Spinner, ToastProvider } from './components/ui'
@@ -55,6 +56,11 @@ function Shell({ api }: { api: Api }) {
 
   // The round's look (set by MART super admins). Known before sign-in, so the sign-in page matches.
   const reloadLook = useCallback(() => api.getLook().then(setLook, () => setLook((l) => l ?? 'tees')), [api])
+  // the order deadline, for the countdown on the sign-in page (after sign-in it comes with the form)
+  const [deadline, setDeadline] = useState<string | null>(null)
+  useEffect(() => {
+    if (user === null) api.getDeadline().then(setDeadline, () => setDeadline(null))
+  }, [api, user])
 
   const refresh = useCallback(async () => {
     try {
@@ -123,7 +129,7 @@ function Shell({ api }: { api: Api }) {
         {page === 'boot' ? (
           <Spinner />
         ) : !user ? (
-          <Login api={api} error={error} />
+          <Login api={api} error={error} deadline={deadline} />
         ) : !form ? (
           error ? (
             <section className="empty">
@@ -153,19 +159,23 @@ function Shell({ api }: { api: Api }) {
 const SHOW_COLOUR = { polo: 'Navy Blue', hoodie: 'Black' } as const
 // sample batch: the polo prints PG'27 on the back, the hoodie "Batch of 2027" (PG'25) on the front
 const SHOW_BATCH = { polo: "PG'27", hoodie: "PG'25" } as const
-function Showcase({ name = 'YOUR NAME', colour, batch }: { name?: string; colour?: string; batch?: string }) {
+function Showcase({ name = 'YOUR NAME', colour, batch, children }: { name?: string; colour?: string; batch?: string; children?: ReactNode }) {
   const theme = useTheme()
   return (
-    <div className="show" aria-hidden="true">
-      <div className="cz-orbit" />
-      <div className="cz-orbit two" />
-      <span className="sparkle s1" /><span className="sparkle s2" /><span className="sparkle s3" />
-      <SpinGarment auto garment={theme.garment} colour={colour ?? SHOW_COLOUR[theme.garment]} printName={name} printBatch={batch ?? SHOW_BATCH[theme.garment]} label="" />
+    <div className="show">
+      {/* the picture is decoration; anything passed in (the countdown) is read out */}
+      <div className="show-art" aria-hidden="true">
+        <div className="cz-orbit" />
+        <div className="cz-orbit two" />
+        <span className="sparkle s1" /><span className="sparkle s2" /><span className="sparkle s3" />
+        <SpinGarment auto garment={theme.garment} colour={colour ?? SHOW_COLOUR[theme.garment]} printName={name} printBatch={batch ?? SHOW_BATCH[theme.garment]} label="" />
+      </div>
+      {children}
     </div>
   )
 }
 
-function Login({ api, error }: { api: Api; error: string | null }) {
+function Login({ api, error, deadline }: { api: Api; error: string | null; deadline: string | null }) {
   const theme = useTheme()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(error)
@@ -224,7 +234,7 @@ function Login({ api, error }: { api: Api; error: string | null }) {
         </div>
         <p className="fineprint">You'll only ever see your own orders. {gReady ? '' : 'If Google says “continue to …supabase.co”, that’s MART’s order database, so it’s safe. '}<a href="./about/">About</a> · <a href="./privacy/">Privacy</a></p>
       </div>
-      <Showcase />
+      <Showcase><Countdown closesAt={deadline} /></Showcase>
       <div className="ticker" aria-hidden="true">
         <div className="ticker-track">
           {Array.from({ length: 2 }, (_, k) => (

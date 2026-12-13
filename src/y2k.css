@@ -289,6 +289,16 @@ h2.cz-h { margin: 0 0 14px; }
   .app .login > .ticker { grid-column: 1 / -1; grid-row: 2; }
 }
 
+/* the order deadline countdown on the sign-in page: a slim line under the garment on phones,
+   a box to its left on laptops (the garment moves over a little to make room) */
+.show-art { display: contents; }
+.login .show .cz-count { bottom: 0; opacity: 1; }
+@media (min-width: 900px) {
+  /* under the garment, centred, so it never covers it */
+  .login .show .cz-count { top: auto; bottom: 0; left: 50%; right: auto; transform: translateX(-50%); }
+  .login .show:has(.cz-count) .gspin { width: min(30vw, 50svh, 460px); translate: 0 -9%; }
+}
+
 /* UI UX Pro Max pre-delivery fixes (sign-in) */
 /* touch targets: same look, 44px tap area */
 .login-dock .link.small { min-height: 44px; display: inline-flex; align-items: center; }
@@ -336,3 +346,68 @@ h2.cz-h { margin: 0 0 14px; }
 /* pay-by-link buttons sit above the QR on phones; the QR stays as the fallback */
 .co-upi { grid-column: 1 / -1; display: grid; gap: 6px; }
 .co-upi-btns { display: grid; gap: 8px; }
+
+/* ---------- customiser on phones: the garment stays on top, the options sit in a tray below ----------
+   Nothing scrolls the page: the stage takes the space the tray leaves, and only the open tab's
+   options scroll inside the tray. Laptops (900px and up) are unchanged. */
+.cz-next { display: none; }
+/* the touch-screen tap-area rule above makes .bag-btn position: relative; keep it pinned to the corner */
+.cz-stage > .bag-btn { position: absolute; }
+@media (max-width: 899px) {
+  .cz { --p: 0 !important; height: calc(100svh - var(--top)); height: calc(100dvh - var(--top)); display: flex; flex-direction: column; overflow: hidden; }
+  /* where the garment may go: under the round line, above the countdown and samples */
+  .cz-stage { --wd: clamp(30px, 9.5vw, 60px); --rt: calc(60px + var(--wd)); --gt: calc(var(--rt) + 3 * 15px + 10px); --gb: 82px;
+    position: relative; top: 0; flex: 1 1 auto; height: auto; min-height: 0; display: block; }
+  .cz-stage:not(:has(.cz-count)):not(:has(.cz-samples)) { --gb: 26px; }
+  .cz-stage:has(.cz-count):not(:has(.cz-samples)), .cz-stage:has(.cz-samples):not(:has(.cz-count)) { --gb: 50px; }
+  .cz-stage .gspin { position: absolute; left: 50%; top: calc((var(--gt) + 100% - var(--gb)) / 2); translate: -50% -50%; margin: 0; transform: none;
+    height: min(calc(100% - var(--gt) - var(--gb)), 86vw); width: auto; }
+  .cz-orbit, .cz-orbit.two { top: calc((var(--gt) + 100% - var(--gb)) / 2); }
+  .cz-word { top: 56px; font-size: var(--wd); opacity: 1; }
+  .cz-round { top: var(--rt); opacity: 1; font-size: 11px; line-height: 15px;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .cz-hint { display: none; }
+  .cz-count { bottom: 10px; opacity: 1; }
+  .cz-samples, .cz-count ~ .cz-samples { bottom: 10px; font-size: 11.5px; padding: 4px 10px; }
+  .cz-count ~ .cz-samples { bottom: 44px; }
+
+  .cz-panel { flex: 0 0 auto; margin: 0; display: flex; flex-direction: column; padding: 12px 16px 0; border-radius: 24px 24px 0 0;
+    box-shadow: 0 -12px 30px -18px rgba(0, 0, 0, .8); }
+  .cz-grip, .cz-panel > .fineprint { display: none; }
+  .cz-editing { margin-bottom: 10px; padding: 4px 6px 4px 14px; }
+  .cz-tabs { margin-bottom: 12px; gap: 6px; }
+  .cz-tabs button { font-size: 12.5px; min-width: 0; }
+  /* the open tab's options: a fixed height so switching tabs never moves the garment */
+  .cz-sec { min-height: 0; }
+  .cz-sec[data-on='true'] { height: clamp(112px, 20svh, 210px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 14px; margin: -2px -2px 0;
+    /* a soft edge at the bottom hints that the options scroll */
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
+  .cz-cta { position: static; background: none; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); grid-template-columns: minmax(0, 1fr); }
+  .cz-cta.has-next { grid-template-columns: auto minmax(0, 1fr); }
+  .cz-cta > .btn.ghost { grid-column: 1 / -1; min-height: 44px; }
+  .cz-cta .go { min-width: 0; }
+  .cz-cta .go span, .cz-cta .go b { white-space: nowrap; }
+  .cz-next { display: inline-flex; gap: 6px; min-height: 56px; padding: 0 16px; background: var(--card-2); border-color: var(--line); color: var(--ink); white-space: nowrap; }
+}
+/* short phones (iPhone SE and the like): the big decorative word gives its room to the garment */
+@media (max-width: 899px) and (max-height: 700px) {
+  .cz-word { display: none; }
+  .cz-stage { --rt: 60px; }
+  .cz-sec[data-on='true'] { height: clamp(104px, 17svh, 210px); }
+  .cz-cta { gap: 6px; padding-top: 8px; }
+  .cz-cta .go, .cz-next { min-height: 50px; }
+  .cz-cta > .btn.ghost { min-height: 44px; }
+}
+/* very narrow phones: the price stays, the button text gets the room */
+@media (max-width: 374px) {
+  .cz-next { padding: 0 12px; }
+  .cz-cta .go { padding-inline: 14px; gap: 8px; }
+}
+/* phones on their side: garment on the left, options on the right */
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
+  .cz { flex-direction: row; }
+  .cz-stage { --wd: clamp(26px, 6vh, 40px); --gt: calc(44px + var(--wd) + 36px); }
+  .cz-stage .gspin { height: min(calc(100% - var(--gt) - var(--gb)), 40vw); }
+  .cz-panel { width: min(400px, 50vw); height: 100%; border-radius: 24px 0 0 0; padding-top: 10px; }
+  .cz-sec[data-on='true'] { height: auto; flex: 1 1 auto; }
+}

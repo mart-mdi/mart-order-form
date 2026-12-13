@@ -586,9 +586,16 @@ button.line-btn:hover { background: color-mix(in srgb, var(--ink) 4%, transparen
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .kv.readonly { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--paper); }
 .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; background: var(--line); flex: none; display: inline-block; }
-.qr-row { flex-wrap: nowrap; }
+/* QR rows: name and UPI ID keep a readable width; the buttons drop to their own line when the column is narrow */
+.qr-row { flex-wrap: wrap; row-gap: 10px; }
 .qr-row.live { border-color: var(--ok); box-shadow: inset 4px 0 0 var(--ok); }
-.qr-actions { gap: 6px; flex: none; }
+.qr-info { flex: 1 1 170px; min-width: 150px; overflow-wrap: break-word; word-break: normal; }
+.qr-info b { display: block; }
+.qr-info .fineprint { overflow-wrap: anywhere; }
+.qr-actions { gap: 6px; flex: 0 1 auto; margin-left: auto; justify-content: flex-end; }
+.qr-list { display: flex; flex-direction: column; gap: var(--s3); max-height: min(60svh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 2px 6px 2px 2px; margin: 0 -6px 0 -2px; scrollbar-gutter: stable; }
+.qr-list:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: var(--r-card); }
 .btn.ghost.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
 .upload {
   position: relative; display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px; border-radius: var(--r-ctl);

@@ -131,6 +131,10 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   const sw = swatch(product?.colour ?? '')
   const total = linesTotal(form, bag)
   const cta = editing ? 'Update item' : full ? `Bag full (${cap})` : 'Add to bag'
+  // a tab turns the garment to the side it prints on
+  const openTab = (t: Tab) => { setTab(t); if (t === 'Name') setView('back'); if (t === 'Batch') setView(batchSide) }
+  // phones: a "next" button walks through the tabs (laptops show every option at once, so it is hidden there)
+  const nextTab = (tabs as readonly Tab[])[(tabs as readonly Tab[]).indexOf(tab) + 1] as Tab | undefined
 
   return (
     <div className="cz" style={{ ['--shirt' as string]: sw.base }}>
@@ -167,7 +171,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           {tabs.map((t) => (
             <button key={t} type="button" role="tab" id={`tab-${t}`} aria-controls={`pane-${t}`} aria-selected={tab === t} className={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? 'bad' : ''}
               aria-invalid={errs[(Object.keys(TAB_OF) as (keyof LineErrors)[]).find((k) => TAB_OF[k] === t)!] ? true : undefined}
-              onClick={() => { setTab(t); if (t === 'Name') setView('back'); if (t === 'Batch') setView(batchSide) }}>{t}</button>
+              onClick={() => openTab(t)}>{t}</button>
           ))}
         </div>
 
@@ -271,7 +275,12 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           )}
         </section>
 
-        <div className="cz-cta">
+        <div className={`cz-cta${nextTab ? ' has-next' : ''}`}>
+          {nextTab && (
+            <button type="button" className="btn cz-next" onClick={() => openTab(nextTab)} aria-controls={`pane-${nextTab}`}>
+              {nextTab} <span aria-hidden="true">→</span>
+            </button>
+          )}
           <button type="button" className="btn primary go" onClick={commit} disabled={full}>
             <span>{cta}</span><b>{inr(product?.price_inr ?? 0)}</b>
           </button>
