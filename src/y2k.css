@@ -422,3 +422,9 @@ h2.cz-h { margin: 0 0 14px; }
 .cz-cap .was { color: var(--muted); text-decoration-thickness: 1.5px; }
 .cz-cap .off, .discount-note { color: var(--ok, #3ccf8e); font-weight: 700; }
 .discount-note { margin: -6px 0 10px; }
+/* listed emails: one line by the Add to bag button */
+.cz-deal { margin: 10px 0 0; text-align: center; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.cz-deal b { color: var(--ok, #3ccf8e); }
+.cz-deal s { text-decoration-thickness: 1.5px; }
+@media (min-width: 900px) { .cz-deal { text-align: left; margin: 0; font-size: 13.5px; } }
+@media (max-width: 899px) { .cz-deal { margin: 8px 0 0; font-size: 11.5px; } }

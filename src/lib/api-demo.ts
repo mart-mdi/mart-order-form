@@ -35,8 +35,10 @@ export function createDemoApi(): Api {
 
   const campaignId = 'demo-round'
   // the round's discount list (as form_discounts): empty until a form admin adds emails in Admin
-  const discount = { pct: 10, emails: [] as string[] }
+  const discount = { pct: 10, maxItems: 2, emails: [] as string[] }
   const myPct = () => (discount.emails.includes(me.email) ? discount.pct : 0)
+  // listed emails may order at most discount.maxItems per order (as submit_order)
+  const myCap = () => (myPct() > 0 ? Math.min(round.item_cap, discount.maxItems) : round.item_cap)
   const round = {
     campaign_id: campaignId, is_open: true, title: 'Batch Tees 2026', intro: 'Orders close Friday 6 pm. Collect from MART when your item is ready.',
     item_cap: 6, name_max: 12, team_only: false, theme: 'tees' as 'tees' | 'hoodies',
@@ -126,7 +128,7 @@ export function createDemoApi(): Api {
       await delay()
       const active = qrs.find((q) => q.active)
       return {
-        round: round.is_open ? { ...round, title: round.title || 'Batch Tees 2026', discount_pct: myPct() } : null,
+        round: round.is_open ? { ...round, title: round.title || 'Batch Tees 2026', discount_pct: myPct(), item_cap: myCap() } : null,
         products: round.is_open
           ? cur().filter((p) => p.form.shown).map((p) => ({
               id: p.id, name: p.name, colour: p.colour, price_inr: discountedPrice(p.price_inr, myPct()), list_price_inr: p.price_inr, sizes: p.sizes,
@@ -158,7 +160,7 @@ export function createDemoApi(): Api {
       const de = Object.values(detailsErrors(details, round))
       if (de.length) fail(de[0]!)
       if (items.length < 1) fail('Add at least one item')
-      if (items.length > Math.min(round.item_cap, 6)) fail(`At most ${Math.min(round.item_cap, 6)} items per order`)
+      if (items.length > Math.min(myCap(), 6)) fail(`At most ${Math.min(myCap(), 6)} items per order`)
       items.forEach((it, i) => {
         const p = cur().find((x) => x.id === it.product_id && x.form.shown) ?? fail(`Item ${i + 1}: this product is not on the form`)
         if (!sizeOk({ ...p, ...p.form }, it.size)) fail(`Item ${i + 1}: pick a size from the list`)
@@ -262,17 +264,19 @@ export function createDemoApi(): Api {
       },
       async discounts(cid) {
         await delay(80)
-        if (cid !== campaignId) return { pct: 10, emails: [] }
-        return { pct: discount.pct, emails: [...discount.emails] }
+        if (cid !== campaignId) return { pct: 10, max_items: 2, emails: [] }
+        return { pct: discount.pct, max_items: discount.maxItems, emails: [...discount.emails] }
       },
-      async saveDiscounts(cid, pct, emails) {
+      async saveDiscounts(cid, pct, emails, maxItems) {
         await delay()
         if (cid !== campaignId) fail('Demo: only the first round has products')
         if (!(pct >= 1 && pct <= 90)) fail('The discount must be between 1% and 90%')
         const list = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean))].sort()
         const bad = list.find((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))
         if (bad) fail(`Not an email ID: ${bad}`)
+        if (!(maxItems >= 1 && maxItems <= 6)) fail('Items per order must be between 1 and 6')
         discount.pct = pct
+        discount.maxItems = maxItems
         discount.emails = list
         return list.length
       },

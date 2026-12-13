@@ -159,5 +159,7 @@ export interface ProductPatch {
 /** A round's discount for listed emails (form admins only) */
 export interface DiscountList {
   pct: number
+  /** most items per order for listed emails (everyone else: the round's limit); absent on older databases */
+  max_items?: number
   emails: string[]
 }

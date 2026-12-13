@@ -84,7 +84,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   }
 
   const commit = () => {
-    if (full) return toast(`That's the most for one order (${cap}).`)
+    if (full) return toast((round.discount_pct ?? 0) > 0 ? `MART members can order up to ${cap} ${cap === 1 ? 'item' : 'items'} per order.` : `That's the most for one order (${cap}).`)
     const e = lineErrors(wip, form)
     const first = Object.keys(e)[0] as keyof LineErrors | undefined
     if (first) {
@@ -279,6 +279,14 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           )}
         </section>
 
+        {(round.discount_pct ?? 0) > 0 && product && (
+          // listed emails: said right by the price they pay, on phones and laptops
+          <p className="cz-deal">
+            <b>{round.discount_pct}% off for MART members</b>
+            {(product.list_price_inr ?? 0) > product.price_inr && <> · <s>{inr(product.list_price_inr!)}</s> {inr(product.price_inr)}</>}
+            {' '}· max {cap} per order
+          </p>
+        )}
         <div className={`cz-cta${nextTab ? ' has-next' : ''}`}>
           {nextTab && (
             <button type="button" className="btn cz-next" onClick={() => openTab(nextTab)} aria-controls={`pane-${nextTab}`}>

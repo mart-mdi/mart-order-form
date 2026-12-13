@@ -170,8 +170,8 @@ export function createSupabaseApi(): Api {
         if (error) throw error
         return data as DiscountList
       },
-      async saveDiscounts(campaignId, pct, emails) {
-        return ok(await sb.rpc('form_admin_set_discounts', { p_campaign_id: campaignId, p_pct: pct, p_emails: emails })) as number
+      async saveDiscounts(campaignId, pct, emails, maxItems) {
+        return ok(await sb.rpc('form_admin_set_discounts', { p_campaign_id: campaignId, p_pct: pct, p_emails: emails, p_max_items: maxItems })) as number
       },
     },
   }

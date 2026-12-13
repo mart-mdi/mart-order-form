@@ -60,8 +60,8 @@ export interface Api {
     setTheme(campaignId: string, theme: ThemeId): Promise<void>
     /** The round's discount: the percentage and the email IDs that get it. */
     discounts(campaignId: string): Promise<DiscountList>
-    /** Replace the round's discount list; returns how many emails are on it. */
-    saveDiscounts(campaignId: string, pct: number, emails: string[]): Promise<number>
+    /** Replace the round's discount list and listed emails' item limit; returns how many emails are on it. */
+    saveDiscounts(campaignId: string, pct: number, emails: string[], maxItems: number): Promise<number>
   }
 }
 
