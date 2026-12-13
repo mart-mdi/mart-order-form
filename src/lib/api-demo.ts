@@ -35,7 +35,7 @@ export function createDemoApi(): Api {
   const campaignId = 'demo-round'
   const round = {
     campaign_id: campaignId, is_open: true, title: 'Batch Tees 2026', intro: 'Orders close Friday 6 pm. Collect from MART when your item is ready.',
-    item_cap: 6, name_max: 15, team_only: false, theme: 'tees' as 'tees' | 'hoodies',
+    item_cap: 6, name_max: 12, team_only: false, theme: 'tees' as 'tees' | 'hoodies',
     // the demo's deadline: 3 days, 5 hours from when the page loaded
     closes_at: new Date(Date.now() + (3 * 24 + 5) * 3600e3).toISOString() as string | null,
     student_batches: ["PG'24", "PG'25", "PG'26"], courses: ['PGDM', 'PGDM-HRM', 'PGDM-IB', 'PGDM-BFS', 'PGDM-BN'],
