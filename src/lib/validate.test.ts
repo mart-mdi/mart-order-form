@@ -33,8 +33,16 @@ describe('roll number', () => {
 })
 
 describe('details', () => {
+  it("takes No batch or another PG' batch as the student's own, like the printed one", () => {
+    const d = { name: 'Asha', phone: '9876543210', roll_no: 'X123', batch: "PG'26", course: 'PGDM', section: 'A' }
+    expect(detailsErrors({ ...d, batch: 'No batch' }, round).batch).toBeUndefined()
+    expect(detailsErrors({ ...d, batch: "PG'15" }, round).batch).toBeUndefined()
+    expect(detailsErrors({ ...d, batch: "PG'" }, round).batch).toMatch(/two digits/)
+    expect(detailsErrors({ ...d, batch: "PG'1" }, round).batch).toMatch(/two digits/)
+    expect(detailsErrors({ ...d, batch: '' }, round).batch).toBe('Pick your batch')
+  })
   it('needs batch, course and section from the round lists', () => {
-    const e = detailsErrors({ name: 'Asha', phone: '9876543210', roll_no: 'X123', batch: "PG'99", course: 'MBA', section: 'Z' }, round)
+    const e = detailsErrors({ name: 'Asha', phone: '9876543210', roll_no: 'X123', batch: 'Batch 99', course: 'MBA', section: 'Z' }, round)
     expect(Object.keys(e).sort()).toEqual(['batch', 'course', 'section'])
   })
 })

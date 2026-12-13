@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Choice, Field, useApi, useFileUrl, useToast } from '../components/ui'
 import type { AuthUser } from '../lib/api'
 import { friendlyError } from '../lib/api'
@@ -6,7 +6,7 @@ import { compressImage } from '../lib/image'
 import { checkoutErrors, draftKey, fitToForm, lineToCart, linesTotal, restoreDraft, type Draft, type Line } from '../lib/order'
 import type { OrderForm, PaymentQr, StudentDetails, SubmitResult } from '../lib/types'
 import { upiButtons } from '../lib/upi'
-import { detailsErrors, inr, normalisePhone, normaliseRoll, normaliseTxn, sectionsFor, txnError } from '../lib/validate'
+import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, detailsErrors, inr, isOwnBatch, normalisePhone, normaliseRoll, normaliseTxn, sectionsFor, txnError } from '../lib/validate'
 import BagList from './BagList'
 import Customiser from './Customiser'
 
@@ -97,6 +97,9 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
     const section = opts.includes(d.details.section) ? d.details.section : opts.length === 1 ? opts[0] : ''
     return { ...d, details: { ...d.details, course, section } }
   })
+  // a batch not in the round's list (typed after PG'), like the batch printed on the item
+  const ownBatch = details.batch !== '' && isOwnBatch(round.student_batches, details.batch)
+  const ownIn = useRef<HTMLInputElement>(null)
   const set = (k: keyof StudentDetails) => (v: string) => setDraft((d) => ({ ...d, details: { ...d.details, [k]: v } }))
 
   async function pick(file: File | undefined) {
@@ -198,7 +201,26 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
             <Field label="Mobile number" error={dErr.phone} hint="MART calls this number when your order is ready.">
               {(a) => <input {...a} className="input" type="tel" inputMode="tel" autoComplete="tel" value={details.phone} onChange={(e) => set('phone')(e.target.value)} />}
             </Field>
-            <Choice legend="Batch" options={round.student_batches} value={details.batch} onChange={set('batch')} error={dErr.batch} variant="seg" />
+            <Choice legend="Batch" options={[...round.student_batches, NO_BATCH, OTHER_BATCH]} value={ownBatch ? OTHER_BATCH : details.batch}
+              error={ownBatch ? undefined : dErr.batch}
+              onChange={(b) => {
+                // Other: a batch not in the list, typed below (keeps one typed before)
+                set('batch')(b === OTHER_BATCH ? (ownBatch ? details.batch : OWN_PREFIX) : b)
+                if (b === OTHER_BATCH) requestAnimationFrame(() => ownIn.current?.focus())
+              }} />
+            {ownBatch && (
+              <Field label="Your batch" error={dErr.batch} hint="Two digits, e.g. 15 for PG'15">
+                {(a) => (
+                  <div className="print-wrap own-batch">
+                    <span className="own-prefix" aria-hidden="true">{OWN_PREFIX}</span>
+                    <input {...a} ref={ownIn} className="input print" inputMode="numeric" autoComplete="off" maxLength={2} placeholder="15"
+                      aria-label="Your batch year, two digits after PG'"
+                      value={details.batch.slice(OWN_PREFIX.length)}
+                      onChange={(e) => set('batch')(OWN_PREFIX + e.target.value.replace(/\D/g, '').slice(0, 2))} />
+                  </div>
+                )}
+              </Field>
+            )}
             <Choice legend="Course" options={round.courses} value={details.course} onChange={setCourse} error={dErr.course} />
             <Choice legend="Section" options={sectionsFor(details.course, round.sections)} value={details.section} onChange={set('section')} error={dErr.section} />
           </div>

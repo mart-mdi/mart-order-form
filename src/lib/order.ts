@@ -47,13 +47,9 @@ export function gradYear(batch: string): string {
   return n ? String((Number(n) + 2) % 100).padStart(2, '0') : ''
 }
 
-/** Batch choices besides the round's list: nothing printed, or an alum's own batch (PG' and two digits). */
-export const NO_BATCH = 'No batch'
-export const OTHER_BATCH = 'Other'
-export const OWN_PREFIX = "PG'"
-/** an alum's own batch: anything that isn't in the round's list and isn't No batch */
-export const isOwnBatch = (batches: readonly string[], b: string) => b !== NO_BATCH && !batches.includes(b)
-export const ownBatchOk = (b: string) => /^PG'\d{2}$/.test(b)
+// Batch choices besides the round's list (No batch, Other): in validate.ts, since checkout uses them too
+export { NO_BATCH, OTHER_BATCH, OWN_PREFIX, isOwnBatch, ownBatchOk } from './validate'
+import { NO_BATCH, isOwnBatch, ownBatchOk } from './validate'
 /** what the hoodie front shows: the graduation year's two digits, or 'none' for No batch */
 export const hoodieYear = (batch: string) => (batch === NO_BATCH ? 'none' : gradYear(batch) || '27')
 

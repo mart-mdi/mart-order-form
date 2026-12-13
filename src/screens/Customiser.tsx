@@ -177,6 +177,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             {(styles.includes('Zipper') || styles.includes('No zipper')) && (
               <p className="fineprint" style={{ margin: '6px 0 0' }}>Both the zipper and no-zipper hoodies have pockets on the sides.</p>
             )}
+            {style === 'Quarter zip' && <p className="fineprint" style={{ margin: '6px 0 0' }}>The design is embroidered.</p>}
           </section>
         )}
 
