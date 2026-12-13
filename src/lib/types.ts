@@ -14,13 +14,18 @@ export interface FormRound {
   team_only: boolean
   /** order deadline (ISO time) for the countdown; null/absent = none set */
   closes_at?: string | null
+  /** the signed-in student's discount in this round (on the round's discount list); 0/absent = none */
+  discount_pct?: number
 }
 
 export interface FormProduct {
   id: string
   name: string
   colour: string
+  /** what this student pays (after their discount, if any) */
   price_inr: number
+  /** the full price, when it differs (a discount); absent on older databases */
+  list_price_inr?: number
   sizes: string[]
   description: string | null
   photo_paths: string[]
@@ -149,4 +154,10 @@ export interface ProductPatch {
   description?: string | null
   photo_paths?: string[]
   allow_custom_size?: boolean
+}
+
+/** A round's discount for listed emails (form admins only) */
+export interface DiscountList {
+  pct: number
+  emails: string[]
 }

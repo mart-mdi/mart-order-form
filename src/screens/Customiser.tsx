@@ -197,7 +197,11 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             }} />
           {hasStyles && <p className="fineprint cz-note">{optionsNote(colourOptions.length)}</p>}
           <p className="cz-cap">
-            <b>{product?.colour}</b> · {product ? lineName(product) : ''} · {inr(product?.price_inr ?? 0)}
+            <b>{product?.colour}</b> · {product ? lineName(product) : ''} ·{' '}
+            {product && (product.list_price_inr ?? 0) > product.price_inr ? (
+              // on the round's discount list: the full price struck through, then what they pay
+              <><s className="was">{inr(product.list_price_inr!)}</s> <b>{inr(product.price_inr)}</b> <span className="off">{round.discount_pct}% off</span></>
+            ) : inr(product?.price_inr ?? 0)}
             {photo && <> · <button type="button" className="link" onClick={() => setSheet('photo')}>See photo</button></>}
           </p>
         </section>

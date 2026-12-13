@@ -281,6 +281,7 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
           <BagList form={form} lines={bag} onRemove={removeItem} iconRemove />
           <button type="button" className="link small" onClick={onBack}>Change items</button>
           <div className="bag-total"><span>Total</span><b>{inr(total)}</b></div>
+          {(round.discount_pct ?? 0) > 0 && <p className="fineprint discount-note">Includes your {round.discount_pct}% discount.</p>}
           <p className="co-warn">After you submit you can't change or cancel the order. Check sizes and names now.</p>
           {touched && missing.length > 0 && (
             <ul className="co-missing" role="alert">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
