@@ -3,7 +3,7 @@ import { Choice, Field, useApi, useFileUrl, useToast } from '../components/ui'
 import type { AuthUser } from '../lib/api'
 import { friendlyError } from '../lib/api'
 import { compressImage } from '../lib/image'
-import { checkoutErrors, draftKey, fitToForm, lineToCart, linesTotal, restoreDraft, type Draft, type Line } from '../lib/order'
+import { checkoutErrors, draftKey, fitToForm, fullPriceOf, linePrices, lineToCart, linesTotal, restoreDraft, type Draft, type Line } from '../lib/order'
 import type { OrderForm, PaymentQr, StudentDetails, SubmitResult } from '../lib/types'
 import { upiButtons } from '../lib/upi'
 import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, detailsErrors, inr, isOwnBatch, normalisePhone, normaliseRoll, normaliseTxn, sectionsFor, txnError } from '../lib/validate'
@@ -77,6 +77,7 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
   const round = form.round!
   const { details, bag } = draft
   const total = linesTotal(form, bag)
+  const nDiscounted = linePrices(form, bag).filter((x, i) => x < fullPriceOf(form, bag[i])).length
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -281,7 +282,7 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
           <BagList form={form} lines={bag} onRemove={removeItem} iconRemove />
           <button type="button" className="link small" onClick={onBack}>Change items</button>
           <div className="bag-total"><span>Total</span><b>{inr(total)}</b></div>
-          {(round.discount_pct ?? 0) > 0 && <p className="fineprint discount-note">Includes your {round.discount_pct}% MART member discount.</p>}
+          {nDiscounted > 0 && <p className="fineprint discount-note">Includes your {round.discount_pct}% MART member discount on {nDiscounted} {nDiscounted === 1 ? 'item' : 'items'}{bag.length > nDiscounted ? '; the rest are at the full price' : ''}.</p>}
           <p className="co-warn">After you submit you can't change or cancel the order. Check sizes and names now.</p>
           {touched && missing.length > 0 && (
             <ul className="co-missing" role="alert">{missing.map((m) => <li key={m}>{m}</li>)}</ul>

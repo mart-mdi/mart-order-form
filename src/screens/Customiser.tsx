@@ -5,7 +5,7 @@ import SpinGarment from '../components/SpinGarment'
 import Snow from '../components/Snow'
 import { Choice, Field, Sheet, useFileUrl, useToast } from '../components/ui'
 import { swatch } from '../lib/colours'
-import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, isOwnBatch, itemCap, lineErrors, linesTotal, newLine, pickProduct, type Draft, type Line, type LineErrors } from '../lib/order'
+import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, isOwnBatch, itemCap, lineErrors, linePrices, linesTotal, newLine, pickProduct, type Draft, type Line, type LineErrors } from '../lib/order'
 import Countdown from '../components/Countdown'
 import { optionsNote, styleOf, stylesOn, type Style } from '../lib/style'
 import { useTheme } from '../lib/theme'
@@ -95,7 +95,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   }
 
   const commit = () => {
-    if (full) return toast((round.discount_pct ?? 0) > 0 ? `MART members can order up to ${cap} ${cap === 1 ? 'item' : 'items'} per order.` : `That's the most for one order (${cap}).`)
+    if (full) return toast(`That's the most for one order (${cap}).`)
     const e = lineErrors(wip, form)
     const first = Object.keys(e)[0] as keyof LineErrors | undefined
     if (first) {
@@ -141,6 +141,13 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   const printName = wip.no_name ? '' : wip.name.trim()
   const sw = swatch(product?.colour ?? '')
   const total = linesTotal(form, bag)
+  // what this item costs with the rest of the bag: MART members get the member price on only a few items
+  const pct = round.discount_pct ?? 0
+  const nDisc = round.discount_items ?? cap
+  const listPrice = product ? (product.list_price_inr ?? product.price_inr) : 0
+  const withWip = editing ? bag.map((l) => (l.key === editing ? wip : l)) : [...bag, wip]
+  const at = editing ? bag.findIndex((l) => l.key === editing) : bag.length
+  const wipPrice = product ? linePrices(form, withWip)[at] ?? listPrice : 0
   const cta = editing ? 'Update item' : full ? `Bag full (${cap})` : 'Add to bag'
   // a tab turns the garment to the side it prints on
   const openTab = (t: Tab) => { setTab(t); if (t === 'Name') setView('back'); if (t === 'Batch') setView(batchSide) }
@@ -209,10 +216,10 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           {hasStyles && <p className="fineprint cz-note">{optionsNote(colourOptions.length)}</p>}
           <p className="cz-cap">
             <b>{product?.colour}</b> · {product ? lineName(product) : ''} ·{' '}
-            {product && (product.list_price_inr ?? 0) > product.price_inr ? (
+            {product && wipPrice < listPrice ? (
               // on the round's discount list: the full price struck through, then what they pay
-              <><s className="was">{inr(product.list_price_inr!)}</s> <b>{inr(product.price_inr)}</b> <span className="off">{round.discount_pct}% off</span></>
-            ) : inr(product?.price_inr ?? 0)}
+              <><s className="was">{inr(listPrice)}</s> <b>{inr(wipPrice)}</b> <span className="off">{pct}% off</span></>
+            ) : inr(listPrice)}
             {photo && <> · <button type="button" className="link" onClick={() => setSheet('photo')}>See photo</button></>}
           </p>
         </section>
@@ -290,12 +297,11 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           )}
         </section>
 
-        {(round.discount_pct ?? 0) > 0 && product && (
+        {pct > 0 && product && (
           // listed emails: said right by the price they pay, on phones and laptops
           <p className="cz-deal">
-            <b>{round.discount_pct}% off for MART members</b>
-            {(product.list_price_inr ?? 0) > product.price_inr && <> · <s>{inr(product.list_price_inr!)}</s> {inr(product.price_inr)}</>}
-            {' '}· max {cap} per order
+            <b>{pct}% off for MART members</b> on {nDisc} {nDisc === 1 ? 'item' : 'items'}
+            {wipPrice < listPrice ? <> · <s>{inr(listPrice)}</s> {inr(wipPrice)}</> : <> · already used</>}
           </p>
         )}
         <div className={`cz-cta${nextTab ? ' has-next' : ''}`}>
@@ -305,7 +311,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             </button>
           )}
           <button type="button" className="btn primary go" onClick={commit} disabled={full}>
-            <span>{cta}</span><b>{inr(product?.price_inr ?? 0)}</b>
+            <span>{cta}</span><b>{inr(wipPrice)}</b>
           </button>
           {bag.length > 0 && !editing && (
             <button type="button" className="btn ghost" onClick={onCheckout}>Checkout · {inr(total)}</button>

@@ -1,5 +1,6 @@
 // The order being built in the customiser, and the draft kept in this browser.
 // Pure functions only (tested in order.test.ts); the screens live in src/screens/.
+import { pricesWithDiscount } from './discount'
 import type { CartItem, FormProduct, FormRound, OrderForm, StudentDetails } from './types'
 import { MAX_ITEMS, customSizeError, detailsErrors, printNameError, txnError } from './validate'
 
@@ -130,8 +131,20 @@ export function lineToCart(l: Line): CartItem {
   }
 }
 
-export const priceOf = (form: OrderForm, l: Pick<Line, 'product_id'>) => form.products.find((p) => p.id === l.product_id)?.price_inr ?? 0
-export const linesTotal = (form: OrderForm, lines: Line[]) => lines.reduce((s, l) => s + priceOf(form, l), 0)
+/** The full price of a line's product (before any member discount). */
+export const fullPriceOf = (form: OrderForm, l: Pick<Line, 'product_id'>) => {
+  const p = form.products.find((x) => x.id === l.product_id)
+  return p ? (p.list_price_inr ?? p.price_inr) : 0
+}
+/** What each line costs. Listed emails (MART members) get the member price on at most
+ *  round.discount_items lines, the ones with the biggest discount (as submit_order); the rest in full. */
+export function linePrices(form: OrderForm, lines: Pick<Line, 'product_id'>[]): number[] {
+  const member = lines.map((l) => form.products.find((p) => p.id === l.product_id)?.price_inr ?? 0)
+  const full = lines.map((l) => fullPriceOf(form, l))
+  const n = (form.round?.discount_pct ?? 0) > 0 ? (form.round?.discount_items ?? lines.length) : 0
+  return pricesWithDiscount(full, member, n)
+}
+export const linesTotal = (form: OrderForm, lines: Pick<Line, 'product_id'>[]) => linePrices(form, lines).reduce((s, x) => s + x, 0)
 
 export const detailsReady = (d: StudentDetails, round: FormRound) => Object.keys(detailsErrors(d, round)).length === 0
 
