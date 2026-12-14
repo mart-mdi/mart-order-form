@@ -1,7 +1,7 @@
 // `npm run dev:demo`: an in-memory backend with made-up data, for trying the form without
 // accounts. Applies the same rules as submit_order() so errors look real. Not in the production bundle.
 import type { Api } from './api'
-import { discountedPrice, pricesWithDiscount } from './discount'
+import { memberPrice, pricesWithDiscount, type MemberPrices } from './discount'
 import { NO_BATCH, clearDrafts, ownBatchOk } from './order'
 import type { AdminQr, AdminRound, MyOrder, OrderForm, PaymentStatus } from './types'
 import { detailsErrors, normalisePhone, normaliseRoll, normaliseTxn, printNameError, sizeOk, txnError } from './validate'
@@ -35,7 +35,7 @@ export function createDemoApi(): Api {
 
   const campaignId = 'demo-round'
   // the round's discount list (as form_discounts): empty until a form admin adds emails in Admin
-  const discount = { pct: 10, maxItems: 2, emails: [] as string[] }
+  const discount = { pct: 10, maxItems: 2, emails: [] as string[], prices: {} as MemberPrices }
   const myPct = () => (discount.emails.includes(me.email) ? discount.pct : 0)
   // listed emails get the member price on at most discount.maxItems items per order (as submit_order)
   const round = {
@@ -130,7 +130,7 @@ export function createDemoApi(): Api {
         round: round.is_open ? { ...round, title: round.title || 'Batch Tees 2026', discount_pct: myPct(), discount_items: myPct() > 0 ? discount.maxItems : null } : null,
         products: round.is_open
           ? cur().filter((p) => p.form.shown).map((p) => ({
-              id: p.id, name: p.name, colour: p.colour, price_inr: discountedPrice(p.price_inr, myPct()), list_price_inr: p.price_inr, sizes: p.sizes,
+              id: p.id, name: p.name, colour: p.colour, price_inr: memberPrice(p.price_inr, myPct(), discount.prices), list_price_inr: p.price_inr, sizes: p.sizes,
               description: p.form.description, photo_paths: p.form.photo_paths, allow_custom_size: p.form.allow_custom_size,
             }))
           : [],
@@ -176,7 +176,7 @@ export function createDemoApi(): Api {
       usedTxns.add(txn)
       profile = { ...details, phone: normalisePhone(details.phone), roll_no: normaliseRoll(details.roll_no) }
       const listed = items.map((it) => cur().find((x) => x.id === it.product_id)!.price_inr)
-      const charged = pricesWithDiscount(listed, listed.map((x) => discountedPrice(x, myPct())), myPct() > 0 ? discount.maxItems : 0)
+      const charged = pricesWithDiscount(listed, listed.map((x) => memberPrice(x, myPct(), discount.prices)), myPct() > 0 ? discount.maxItems : 0)
       const lines = items.map((it, i) => {
         const p = cur().find((x) => x.id === it.product_id)!
         p.ordered++
@@ -265,10 +265,10 @@ export function createDemoApi(): Api {
       },
       async discounts(cid) {
         await delay(80)
-        if (cid !== campaignId) return { pct: 10, max_items: 2, emails: [] }
-        return { pct: discount.pct, max_items: discount.maxItems, emails: [...discount.emails] }
+        if (cid !== campaignId) return { pct: 10, max_items: 2, prices: {}, emails: [] }
+        return { pct: discount.pct, max_items: discount.maxItems, prices: { ...discount.prices }, emails: [...discount.emails] }
       },
-      async saveDiscounts(cid, pct, emails, maxItems) {
+      async saveDiscounts(cid, pct, emails, maxItems, prices) {
         await delay()
         if (cid !== campaignId) fail('Demo: only the first round has products')
         if (!(pct >= 1 && pct <= 90)) fail('The discount must be between 1% and 90%')
@@ -276,6 +276,10 @@ export function createDemoApi(): Api {
         const bad = list.find((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))
         if (bad) fail(`Not an email ID: ${bad}`)
         if (!(maxItems >= 1 && maxItems <= 6)) fail('Discounted items per order must be between 1 and 6')
+        for (const [k, v] of Object.entries(prices)) {
+          if (!/^[1-9]\d{0,5}$/.test(k) || !Number.isInteger(v) || v < 1 || v >= Number(k)) fail(`The member price for ₹${k} must be a whole number of rupees below ₹${k}`)
+        }
+        discount.prices = { ...prices }
         discount.pct = pct
         discount.maxItems = maxItems
         discount.emails = list

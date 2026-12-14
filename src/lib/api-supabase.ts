@@ -170,8 +170,12 @@ export function createSupabaseApi(): Api {
         if (error) throw error
         return data as DiscountList
       },
-      async saveDiscounts(campaignId, pct, emails, maxItems) {
-        return ok(await sb.rpc('form_admin_set_discounts', { p_campaign_id: campaignId, p_pct: pct, p_emails: emails, p_max_items: maxItems })) as number
+      async saveDiscounts(campaignId, pct, emails, maxItems, prices) {
+        const { data, error } = await sb.rpc('form_admin_set_discounts', { p_campaign_id: campaignId, p_pct: pct, p_emails: emails, p_max_items: maxItems, p_prices: prices })
+        // before 20261214150000_form_member_prices.sql is run: say so instead of a database error
+        if (error && /form_admin_set_discounts|schema cache/i.test(error.message)) throw new Error('Member prices need the 20261214150000 database update (MART Orders). Ask whoever runs Supabase to apply it.')
+        if (error) throw error
+        return data as number
       },
     },
   }

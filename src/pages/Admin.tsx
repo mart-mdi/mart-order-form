@@ -9,7 +9,7 @@ import { THEMES, THEME_IDS, resolveTheme, type ThemeId } from '../lib/theme'
 import type { AdminProduct, AdminQr, AdminRound, AdminState, QrRotation } from '../lib/types'
 import { inr } from '../lib/validate'
 import { deadlineText, fromLocalInput, toLocalInput } from '../lib/countdown'
-import { discountedPrice, parseEmails } from '../lib/discount'
+import { discountedPrice, parseEmails, percentOff } from '../lib/discount'
 
 export default function Admin({ onLook }: { onLook(): void }) {
   const api = useApi()
@@ -132,13 +132,21 @@ function DiscountCard({ round }: { round: AdminRound }) {
   const [pct, setPct] = useState(10)
   const [maxItems, setMaxItems] = useState(2)
   const [text, setText] = useState('')
-  const [saved, setSaved] = useState<{ pct: number; maxItems: number; emails: string[] } | null>(null)
+  // member prices typed per full price ('' = use the percentage)
+  const [mp, setMp] = useState<Record<string, string>>({})
+  const [saved, setSaved] = useState<{ pct: number; maxItems: number; emails: string[]; prices: Record<string, number> } | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     let live = true
     api.admin.discounts(round.campaign_id).then(
-      (d) => { if (live) { setPct(d.pct); setMaxItems(d.max_items ?? 2); setText(d.emails.join('\n')); setSaved({ pct: d.pct, maxItems: d.max_items ?? 2, emails: d.emails }) } },
+      (d) => {
+        if (!live) return
+        const pr = d.prices ?? {}
+        setPct(d.pct); setMaxItems(d.max_items ?? 2); setText(d.emails.join('\n'))
+        setMp(Object.fromEntries(Object.entries(pr).map(([k, v]) => [k, String(v)])))
+        setSaved({ pct: d.pct, maxItems: d.max_items ?? 2, emails: d.emails, prices: pr })
+      },
       (e) => { if (live) setErr(friendlyError(e)) })
     return () => { live = false }
   }, [api, round.campaign_id])
@@ -146,18 +154,31 @@ function DiscountCard({ round }: { round: AdminRound }) {
   const emails = parseEmails(text)
   const pctOk = Number.isInteger(pct) && pct >= 1 && pct <= 90
   const maxOk = Number.isInteger(maxItems) && maxItems >= 1 && maxItems <= 6
-  const dirty = !!saved && (pct !== saved.pct || maxItems !== saved.maxItems || emails.join('\n') !== saved.emails.join('\n'))
-  // an example from this round's products: ₹1,199 -> ₹1,080
-  const prices = [...new Set(round.products.map((p) => p.price_inr))].sort((a, b) => a - b).slice(0, 3)
+  // this round's full prices (e.g. ₹1,199 non-zip, ₹1,299 zip): each can have its own member price
+  const fulls = [...new Set(round.products.map((p) => p.price_inr))].filter((p) => p > 0).sort((a, b) => a - b)
+  const typed = (full: number) => (mp[String(full)] ?? '').trim()
+  const priceErr = (full: number) => {
+    const t = typed(full)
+    if (!t) return null
+    return /^\d+$/.test(t) && Number(t) >= 1 && Number(t) < full ? null : `Whole rupees, below ${inr(full)}`
+  }
+  const prices: Record<string, number> = Object.fromEntries(fulls.filter((f) => typed(f) && !priceErr(f)).map((f) => [String(f), Number(typed(f))]))
+  // a member price kept for a full price no longer in this round stays as it was
+  for (const [k, v] of Object.entries(saved?.prices ?? {})) if (!fulls.includes(Number(k))) prices[k] = v
+  const pricesOk = fulls.every((f) => !priceErr(f))
+  const samePrices = (a: Record<string, number>, b: Record<string, number>) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort())
+  const dirty = !!saved && (pct !== saved.pct || maxItems !== saved.maxItems || emails.join('\n') !== saved.emails.join('\n') || !samePrices(prices, saved.prices))
+  const paid = (full: number) => (typed(full) && !priceErr(full) ? Number(typed(full)) : pctOk ? discountedPrice(full, pct) : full)
   const save = async () => {
     if (!pctOk) return toast('The discount must be between 1% and 90%')
     if (!maxOk) return toast('Discounted items per order must be between 1 and 6')
+    if (!pricesOk) return toast('Fix the member prices: whole rupees, below the full price')
     setBusy(true)
     try {
-      const n = await api.admin.saveDiscounts(round.campaign_id, pct, emails, maxItems)
-      setSaved({ pct, maxItems, emails })
+      const n = await api.admin.saveDiscounts(round.campaign_id, pct, emails, maxItems, prices)
+      setSaved({ pct, maxItems, emails, prices })
       setText(emails.join('\n'))
-      toast(n ? `${n} ${n === 1 ? 'email gets' : 'emails get'} ${pct}% off` : 'Discount list cleared: everyone pays the full price')
+      toast(n ? `${n} ${n === 1 ? 'email gets' : 'emails get'} the member price` : 'Discount list cleared: everyone pays the full price')
     } catch (e) {
       toast(friendlyError(e))
     } finally {
@@ -169,12 +190,12 @@ function DiscountCard({ round }: { round: AdminRound }) {
     <div className="card stack discount-card">
       <div className="row-between">
         <b>MART member discount</b>
-        <span className={saved?.emails.length ? 'badge ok' : 'badge'}>{saved ? (saved.emails.length ? `${saved.emails.length} · ${saved.pct}% off` : 'Off') : '…'}</span>
+        <span className={saved?.emails.length ? 'badge ok' : 'badge'}>{saved ? (saved.emails.length ? `${saved.emails.length} ${saved.emails.length === 1 ? 'member' : 'members'}` : 'Off') : '…'}</span>
       </div>
       {err ? <p className="error" role="alert">{err}</p> : !saved ? <p className="note">Loading…</p> : (
         <>
-          <p className="note">Whoever signs in with one of these Google accounts sees “{pctOk ? pct : '…'}% off for MART members” and pays that much less, rounded up to the next ₹20
-            {pctOk && prices.length > 0 && <> ({prices.map((p) => `${inr(p)} → ${inr(discountedPrice(p, pct))}`).join(', ')})</>}, on at most {maxOk ? maxItems : '…'} {maxItems === 1 ? 'item' : 'items'} per order (the dearest ones); any more items are at the full price. They can order the usual number of items ({round.form?.item_cap ?? 6}). Everyone else pays the full price.</p>
+          <p className="note">Whoever signs in with one of these Google accounts sees “…% off for MART members” and pays the member price below
+            (the percentage rounded up to the next ₹20, unless you type a member price), on at most {maxOk ? maxItems : '…'} {maxItems === 1 ? 'item' : 'items'} per order (the dearest ones); any more items are at the full price. They can order the usual number of items ({round.form?.item_cap ?? 6}). Everyone else pays the full price.</p>
           <div className="two">
             <Field label="Discount (%)">
               {(a) => <input {...a} className="input" type="number" min={1} max={90} value={Number.isNaN(pct) ? '' : pct} onChange={(e) => setPct(e.target.valueAsNumber)} />}
@@ -183,6 +204,18 @@ function DiscountCard({ round }: { round: AdminRound }) {
               {(a) => <input {...a} className="input" type="number" min={1} max={6} value={Number.isNaN(maxItems) ? '' : maxItems} onChange={(e) => setMaxItems(e.target.valueAsNumber)} />}
             </Field>
           </div>
+          {fulls.length > 0 && (
+            <div className="member-prices">
+              <p className="note" style={{ margin: 0 }}>Member price for each full price in this round. Leave it blank to use the percentage.</p>
+              {fulls.map((full) => (
+                <Field key={full} label={`Full price ${inr(full)}`} error={priceErr(full)}
+                  hint={`${inr(full)} → ${inr(paid(full))} · ${percentOff(full, paid(full), pctOk ? pct : 0)}% off${typed(full) ? '' : ' (from the %)'}`}>
+                  {(a) => <input {...a} className="input" inputMode="numeric" placeholder={pctOk ? String(discountedPrice(full, pct)) : ''}
+                    value={mp[String(full)] ?? ''} onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setMp((m) => ({ ...m, [String(full)]: v })) }} />}
+                </Field>
+              ))}
+            </div>
+          )}
           <Field label="MART members' email IDs" hint={`One per line (or separated by commas). ${emails.length} ${emails.length === 1 ? 'email' : 'emails'}.`}>
             {(a) => <textarea {...a} className="input" rows={5} spellCheck={false} autoCapitalize="off" placeholder={'name.pgdm26@mdi.ac.in\nanother.pgdm25@mdi.ac.in'}
               value={text} onChange={(e) => setText(e.target.value)} />}
