@@ -16,6 +16,8 @@ export interface FormRound {
   closes_at?: string | null
   /** the signed-in student's discount in this round (on the round's discount list); 0/absent = none */
   discount_pct?: number
+  /** listed emails: how many items per order get the member price (null/absent = every item) */
+  discount_items?: number | null
 }
 
 export interface FormProduct {

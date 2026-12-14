@@ -146,6 +146,7 @@ h2.cz-h { margin: 0 0 14px; }
 .bag-text { grid-area: text; display: grid; }
 .bag-text small { color: var(--muted); }
 .bag-price { grid-area: price; font: 700 14px var(--display); }
+.bag-price .was { display: block; color: var(--muted); font-weight: 500; font-size: 11px; text-align: right; }
 .bag-acts { grid-area: acts; display: flex; gap: 16px; }
 .bag-total { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0 14px; font: 700 16px var(--display); }
 .bag-total b { font-size: 22px; }

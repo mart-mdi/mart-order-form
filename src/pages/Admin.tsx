@@ -151,7 +151,7 @@ function DiscountCard({ round }: { round: AdminRound }) {
   const prices = [...new Set(round.products.map((p) => p.price_inr))].sort((a, b) => a - b).slice(0, 3)
   const save = async () => {
     if (!pctOk) return toast('The discount must be between 1% and 90%')
-    if (!maxOk) return toast('Items per order must be between 1 and 6')
+    if (!maxOk) return toast('Discounted items per order must be between 1 and 6')
     setBusy(true)
     try {
       const n = await api.admin.saveDiscounts(round.campaign_id, pct, emails, maxItems)
@@ -174,12 +174,12 @@ function DiscountCard({ round }: { round: AdminRound }) {
       {err ? <p className="error" role="alert">{err}</p> : !saved ? <p className="note">Loading…</p> : (
         <>
           <p className="note">Whoever signs in with one of these Google accounts sees “{pctOk ? pct : '…'}% off for MART members” and pays that much less, rounded up to the next ₹20
-            {pctOk && prices.length > 0 && <> ({prices.map((p) => `${inr(p)} → ${inr(discountedPrice(p, pct))}`).join(', ')})</>}, and can order at most {maxOk ? maxItems : '…'} {maxItems === 1 ? 'item' : 'items'} per order. Everyone else pays the full price and keeps the usual limit ({round.form?.item_cap ?? 6}).</p>
+            {pctOk && prices.length > 0 && <> ({prices.map((p) => `${inr(p)} → ${inr(discountedPrice(p, pct))}`).join(', ')})</>}, on at most {maxOk ? maxItems : '…'} {maxItems === 1 ? 'item' : 'items'} per order (the dearest ones); any more items are at the full price. They can order the usual number of items ({round.form?.item_cap ?? 6}). Everyone else pays the full price.</p>
           <div className="two">
             <Field label="Discount (%)">
               {(a) => <input {...a} className="input" type="number" min={1} max={90} value={Number.isNaN(pct) ? '' : pct} onChange={(e) => setPct(e.target.valueAsNumber)} />}
             </Field>
-            <Field label="Items per order (members)">
+            <Field label="Discounted items per order">
               {(a) => <input {...a} className="input" type="number" min={1} max={6} value={Number.isNaN(maxItems) ? '' : maxItems} onChange={(e) => setMaxItems(e.target.valueAsNumber)} />}
             </Field>
           </div>
