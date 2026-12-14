@@ -194,8 +194,7 @@ function DiscountCard({ round }: { round: AdminRound }) {
       </div>
       {err ? <p className="error" role="alert">{err}</p> : !saved ? <p className="note">Loading…</p> : (
         <>
-          <p className="note">Whoever signs in with one of these Google accounts sees “…% off for MART members” and pays the member price below
-            (the percentage rounded up to the next ₹20, unless you type a member price), on at most {maxOk ? maxItems : '…'} {maxItems === 1 ? 'item' : 'items'} per order (the dearest ones); any more items are at the full price. They can order the usual number of items ({round.form?.item_cap ?? 6}). Everyone else pays the full price.</p>
+          <p className="note">Anyone who signs in with one of these Google accounts pays the discounted price on up to {maxOk ? maxItems : '…'} {maxItems === 1 ? 'item' : 'items'} per order; any more are at the full price.</p>
           <div className="two">
             <Field label="Discount (%)">
               {(a) => <input {...a} className="input" type="number" min={1} max={90} value={Number.isNaN(pct) ? '' : pct} onChange={(e) => setPct(e.target.valueAsNumber)} />}
@@ -206,10 +205,9 @@ function DiscountCard({ round }: { round: AdminRound }) {
           </div>
           {fulls.length > 0 && (
             <div className="member-prices">
-              <p className="note" style={{ margin: 0 }}>Member price for each full price in this round. Leave it blank to use the percentage.</p>
               {fulls.map((full) => (
-                <Field key={full} label={`Full price ${inr(full)}`} error={priceErr(full)}
-                  hint={`${inr(full)} → ${inr(paid(full))} · ${percentOff(full, paid(full), pctOk ? pct : 0)}% off${typed(full) ? '' : ' (from the %)'}`}>
+                <Field key={full} label={fulls.length > 1 ? `Discounted price (${inr(full)} items)` : 'Discounted price'} error={priceErr(full)}
+                  hint={`${inr(full)} → ${inr(paid(full))} · ${percentOff(full, paid(full), pctOk ? pct : 0)}% off${typed(full) ? '' : ' (blank: from the %)'}`}>
                   {(a) => <input {...a} className="input" inputMode="numeric" placeholder={pctOk ? String(discountedPrice(full, pct)) : ''}
                     value={mp[String(full)] ?? ''} onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setMp((m) => ({ ...m, [String(full)]: v })) }} />}
                 </Field>
