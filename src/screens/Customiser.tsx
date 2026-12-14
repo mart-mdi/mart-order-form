@@ -5,6 +5,7 @@ import SpinGarment from '../components/SpinGarment'
 import Snow from '../components/Snow'
 import { Choice, Field, Sheet, useFileUrl, useToast } from '../components/ui'
 import { swatch } from '../lib/colours'
+import { percentOff } from '../lib/discount'
 import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, isOwnBatch, itemCap, lineErrors, linePrices, linesTotal, newLine, pickProduct, type Draft, type Line, type LineErrors } from '../lib/order'
 import Countdown from '../components/Countdown'
 import { optionsNote, styleOf, stylesOn, type Style } from '../lib/style'
@@ -148,6 +149,8 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   const withWip = editing ? bag.map((l) => (l.key === editing ? wip : l)) : [...bag, wip]
   const at = editing ? bag.findIndex((l) => l.key === editing) : bag.length
   const wipPrice = product ? linePrices(form, withWip)[at] ?? listPrice : 0
+  // % off this product for MART members: the round's percentage, or worked out from a member price set in Admin
+  const off = product ? percentOff(listPrice, product.price_inr, pct) : 0
   const cta = editing ? 'Update item' : full ? `Bag full (${cap})` : 'Add to bag'
   // a tab turns the garment to the side it prints on
   const openTab = (t: Tab) => { setTab(t); if (t === 'Name') setView('back'); if (t === 'Batch') setView(batchSide) }
@@ -218,7 +221,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             <b>{product?.colour}</b> · {product ? lineName(product) : ''} ·{' '}
             {product && wipPrice < listPrice ? (
               // on the round's discount list: the full price struck through, then what they pay
-              <><s className="was">{inr(listPrice)}</s> <b>{inr(wipPrice)}</b> <span className="off">{pct}% off</span></>
+              <><s className="was">{inr(listPrice)}</s> <b>{inr(wipPrice)}</b> <span className="off">{off}% off</span></>
             ) : inr(listPrice)}
             {photo && <> · <button type="button" className="link" onClick={() => setSheet('photo')}>See photo</button></>}
           </p>
@@ -297,10 +300,10 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           )}
         </section>
 
-        {pct > 0 && product && (
+        {pct > 0 && product && off > 0 && (
           // listed emails: said right by the price they pay, on phones and laptops
           <p className="cz-deal">
-            <b>{pct}% off for MART members</b> on {nDisc} {nDisc === 1 ? 'item' : 'items'}
+            <b>{off}% off for MART members</b> on {nDisc} {nDisc === 1 ? 'item' : 'items'}
             {wipPrice < listPrice ? <> · <s>{inr(listPrice)}</s> {inr(wipPrice)}</> : <> · already used</>}
           </p>
         )}

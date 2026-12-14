@@ -61,7 +61,7 @@ export interface Api {
     /** The round's discount: the percentage and the email IDs that get it. */
     discounts(campaignId: string): Promise<DiscountList>
     /** Replace the round's discount list and listed emails' item limit; returns how many emails are on it. */
-    saveDiscounts(campaignId: string, pct: number, emails: string[], maxItems: number): Promise<number>
+    saveDiscounts(campaignId: string, pct: number, emails: string[], maxItems: number, prices: Record<string, number>): Promise<number>
   }
 }
 

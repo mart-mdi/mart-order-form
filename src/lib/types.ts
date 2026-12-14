@@ -163,5 +163,7 @@ export interface DiscountList {
   pct: number
   /** most items per order for listed emails (everyone else: the round's limit); absent on older databases */
   max_items?: number
+  /** member prices set outright: { "full price": member price }; absent on older databases */
+  prices?: Record<string, number>
   emails: string[]
 }
