@@ -424,7 +424,6 @@ h2.cz-h { margin: 0 0 14px; }
 .cz-cap .off, .discount-note { color: var(--ok, #3ccf8e); font-weight: 700; }
 .discount-note { margin: -6px 0 10px; }
 .member-prices { display: grid; gap: 4px 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-.member-prices > .note { grid-column: 1 / -1; }
 /* listed emails: one line by the Add to bag button */
 .cz-deal { margin: 10px 0 0; text-align: center; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 .cz-deal b { color: var(--ok, #3ccf8e); }
