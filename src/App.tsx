@@ -221,7 +221,7 @@ function Login({ api, error, deadline }: { api: Api; error: string | null; deadl
         )}
         {/* sign-in sits right under the pitch, inside the first screen on phones */}
         <div className="login-dock">
-          <p className="dock-label">Sign in with your <b>@mdi.ac.in</b> account to order</p>
+          <p className="dock-label">Sign in with your <b>@mdi.ac.in</b> or <b>@mandevian.com</b> account to order</p>
           {err && <p className="error" role="alert">{err}</p>}
           {busy && gReady && <p className="dock-status" role="status">Signing you in…</p>}
           {useGis && <div ref={gbox} className="gis-btn" aria-busy={busy || undefined} />}

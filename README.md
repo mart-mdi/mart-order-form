@@ -1,7 +1,7 @@
 # mart-order-form
 
 MART's student order site. Replaces the Google Form + Google Sheets: students sign in with their
-@mdi.ac.in Google account, order up to 6 items, pay by UPI to the live QR and upload the screenshot.
+@mdi.ac.in (or @mandevian.com alumni) Google account, order up to 6 items, pay by UPI to the live QR and upload the screenshot.
 Orders go straight into the **MART Orders** Supabase project and show up there immediately.
 
 - Plan and decisions: `mart-orders/docs/order-form-plan.md` and `mart-orders/docs/decisions.md`
@@ -38,7 +38,7 @@ npm run build
 ## How it behaves
 
 - Students have **no table rights**. Everything goes through `security definer` functions that
-  check the caller (must be a Google sign-in with an @mdi.ac.in email) and validate every value.
+  check the caller (must be a Google sign-in with an @mdi.ac.in or @mandevian.com email) and validate every value.
   Prices come from the database; the total is computed there.
 - **No edits or cancels** by students. Problems go to MART, who fix them in MART Orders.
 - The order in progress is kept in this browser (per account) so it survives the phone killing the

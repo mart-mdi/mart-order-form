@@ -69,7 +69,7 @@ export interface Api {
 export function friendlyError(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e)
   if (/failed to fetch|network/i.test(msg)) return 'No internet connection. Check it and try again.'
-  if (/JWT|not authenticated|Sign in/i.test(msg)) return 'Please sign in again with your @mdi.ac.in Google account.'
+  if (/JWT|not authenticated|Sign in/i.test(msg)) return 'Please sign in again with your @mdi.ac.in or @mandevian.com Google account.'
   if (/payload too large|exceeded the maximum allowed size/i.test(msg)) return 'That image is too big. Try a smaller screenshot.'
   if (/mime type|invalid_mime/i.test(msg)) return 'Upload a JPG, PNG or WebP image.'
   return msg

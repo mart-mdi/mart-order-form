@@ -12,7 +12,7 @@ web
 - **MART super admins** also pick each round's theme.
 
 ## Product Purpose
-MART's student order site. It replaced a Google Form + Sheets: students sign in with their @mdi.ac.in Google account, pick up to 6 items (colour, size, name and batch printed on the back), pay by UPI to the live QR, enter the UTR and upload the screenshot. Orders land straight in MART Orders. Success: a student orders 1–2 items in under two minutes without help, and MART gets clean, checkable orders.
+MART's student order site. It replaced a Google Form + Sheets: students sign in with their @mdi.ac.in (or alumni @mandevian.com) Google account, pick up to 6 items (colour, size, name and batch printed on the back), pay by UPI to the live QR, enter the UTR and upload the screenshot. Orders land straight in MART Orders. Success: a student orders 1–2 items in under two minutes without help, and MART gets clean, checkable orders.
 
 ## Positioning
 The batch's own merch, made for them: their name and batch printed on the back, previewed live on the garment before they pay. Sold in timed rounds by MART, the student merch team.
