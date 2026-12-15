@@ -303,8 +303,9 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
         {pct > 0 && product && off > 0 && (
           // listed emails: said right by the price they pay, on phones and laptops
           <p className="cz-deal">
-            <b>{off}% off for MART members</b> on {nDisc} {nDisc === 1 ? 'item' : 'items'}
-            {wipPrice < listPrice ? <> · <s>{inr(listPrice)}</s> {inr(wipPrice)}</> : <> · already used</>}
+            {nDisc === 0 ? <><b>MART member discount</b> · already used on your earlier orders</> : <>
+              <b>{off}% off for MART members</b> on {nDisc} {nDisc === 1 ? 'item' : 'items'}
+              {wipPrice < listPrice ? <> · <s>{inr(listPrice)}</s> {inr(wipPrice)}</> : <> · already used</>}</>}
           </p>
         )}
         <div className={`cz-cta${nextTab ? ' has-next' : ''}`}>
