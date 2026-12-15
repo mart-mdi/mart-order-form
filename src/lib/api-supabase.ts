@@ -65,9 +65,11 @@ export function createSupabaseApi(): Api {
     },
 
     async getLook() {
-      // form_look() is in the 2026-11-25 migration; until it's applied, the T-shirt look
+      // a failed check (e.g. a network blip on coming back from the UPI app) throws, so the page keeps the
+      // look it already has instead of switching to the T-shirt look
       const { data, error } = await sb.rpc('form_look')
-      return error ? 'tees' : resolveTheme(data).id
+      if (error) throw error
+      return resolveTheme(data).id
     },
 
     async getDeadline() {
