@@ -264,7 +264,7 @@ function RoundCard({ round, run }: { round: AdminRound; run: Run }) {
       <p className="note">
         {teamOnly
           ? 'Only people on the MART team list (MART Orders → Team) can see and order in this round, e.g. for a members’ price. Everyone else sees “open for the MART team only”.'
-          : 'Every @mdi.ac.in student can order in this round.'}
+          : 'Anyone with an @mdi.ac.in or @mandevian.com account can order in this round.'}
       </p>
       <Field label="Title on the form" hint={`Empty = “${round.name}”`}>
           {(a) => <input {...a} className="input" value={title} onChange={(e) => setTitle(e.target.value)} />}
