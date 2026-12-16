@@ -60,10 +60,11 @@ export function createDemoApi(): Api {
   const hoodieSizes = ['S', 'M', 'L', 'XL', 'XXL']
   const hoodie = (id: string, name: string, colour: string, description = 'Oversized fleece hoodie. Mandevian print on the back, batch year on the front.') =>
     ({ id, name, colour, price_inr: 1299, sizes: hoodieSizes, ordered: 0, form: { shown: true, description, photo_paths: [] as string[], allow_custom_size: false } })
-  // three styles: pullover and full zip in black and sage, the quarter-zip in navy only
+  // three styles: pullover and full zip in black and sage, the pullover only in plum, the quarter-zip in navy only
   const hoodies = [
     hoodie('h-black', 'Winter Hoodie Black', 'Black'),
     hoodie('h-sage', 'Winter Hoodie Sage', 'Sage'),
+    hoodie('h-plum', 'Winter Hoodie Plum', 'Plum'),
     hoodie('z-black', 'Zip Hoodie Black', 'Black', 'Full-zip fleece hoodie with pockets. Mandevian print on the back, batch year on the front.'),
     hoodie('z-sage', 'Zip Hoodie Sage', 'Sage', 'Full-zip fleece hoodie with pockets. Mandevian print on the back, batch year on the front.'),
     hoodie('h-navy', 'Quarter Zip Navy', 'Navy', 'Quarter-zip fleece. MDI on the chest, plain back.'),

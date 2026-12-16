@@ -40,6 +40,7 @@
   <div class="group" role="group" aria-label="Colour">
     <button type="button" data-colour="black" aria-pressed="true"><span class="sw" style="background:#1b1b1b"></span>Black</button>
     <button type="button" data-colour="sage" aria-pressed="false"><span class="sw" style="background:#7e8677"></span>Sage</button>
+    <button type="button" data-colour="plum" aria-pressed="false"><span class="sw" style="background:#7c4062"></span>Plum</button>
     <button type="button" data-colour="black_zip" aria-pressed="false"><span class="sw" style="background:#1b1b1b"></span>Black zip</button>
     <button type="button" data-colour="sage_zip" aria-pressed="false"><span class="sw" style="background:#7e8677"></span>Sage zip</button>
     <button type="button" data-colour="navy" aria-pressed="false"><span class="sw" style="background:#14242f"></span>Navy</button>
@@ -64,11 +65,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 // The garment is the real product photo. Each side (front, back) is a dense surface pushed out by a
 // depth map built from its silhouette and fold shading (prep.py), so it keeps every fold and print.
-const INK = { black: '#978dbd', sage: '#d9d8c7', navy: '#e4e6ea' }   // sampled from the photos' own prints
+const INK = { black: '#978dbd', sage: '#d9d8c7', plum: '#dea595', navy: '#e4e6ea' }   // sampled from the photos' own prints
 // sizes and depths come from stitch.py (meta: px = world units per pixel, z = depth * zscale - zoff)
 const HEIGHT = 1.6
 const qs = new URLSearchParams(location.search), EMBED = qs.has('embed')
-const V = '31'  // asset version: bump when the assets change
+const V = '32'  // asset version: bump when the assets change
 
 const meta = await (await fetch('s_meta.json?v=' + V)).json()
 // the zip hoodie (black_zip, sage_zip) is its pullover with the zipper and pockets drawn on the front
@@ -335,7 +336,7 @@ function drawYear(base, dg, yy, year) {
 const assets = {}
 async function load(colour) {
   if (assets[colour]) return assets[colour]
-  const dk = meta[colour].depth || colour, bk = meta[colour].back || colour   // a colour can borrow another's depth maps and back (meta.depth, meta.back)
+  const dk = meta[colour].depth || colour, bk = meta[colour].back || colour   // a colour can borrow another's depth maps and back (meta.depth, meta.back): plum uses Sage's depth (same hoodie, bent onto Sage's outline)
   const [front, back, df, db] = await Promise.all([`s_tex_${colour}_front.png`, `s_tex_${bk}_back.png`, `s_depth_${dk}_front.png`, `s_depth_${dk}_back.png`].map(loadImg))
   assets[colour] = { front, back, df, db }
   return assets[colour]
@@ -494,7 +495,7 @@ await document.fonts.load('800 40px Archivo').catch(() => {})
 await build()
 tick()
 window.__ready = true
-// the order form drives it: { colour: 'black'|'sage'|'black_zip'|'sage_zip'|'navy', name, year: two digits ('28' = Batch of 2028) or 'none', view: 'front'|'back'|'spin' }
+// the order form drives it: { colour: 'black'|'sage'|'plum'|'black_zip'|'sage_zip'|'navy', name, year: two digits ('28' = Batch of 2028) or 'none', view: 'front'|'back'|'spin' }
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || typeof e.data !== 'object' || !e.data) return
   const d = e.data
