@@ -289,7 +289,7 @@ select.input { appearance: auto; }
 .form-grid { display: flex; flex-direction: column; gap: 18px; }
 @media (min-width: 640px) {
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
-  .form-grid > :first-child, .form-grid > .choice { grid-column: 1 / -1; }
+  .form-grid > :first-child, .form-grid > .choice, .form-grid > .co-wide { grid-column: 1 / -1; }
 }
 
 /* ---------- items ---------- */

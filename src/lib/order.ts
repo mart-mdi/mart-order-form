@@ -150,7 +150,7 @@ export const detailsReady = (d: StudentDetails, round: FormRound) => Object.keys
 
 export function initialDetails(form: OrderForm): StudentDetails {
   const m = form.me ?? {}
-  return { name: m.name ?? '', phone: m.phone ?? '', roll_no: m.roll_no ?? '', batch: m.batch ?? '', course: m.course ?? '', section: m.section ?? '' }
+  return { name: m.name ?? '', phone: m.phone ?? '', roll_no: m.roll_no ?? '', batch: m.batch ?? '', course: m.course ?? '', section: m.section ?? '', address: m.address ?? '' }
 }
 
 /**

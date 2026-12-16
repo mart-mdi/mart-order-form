@@ -54,6 +54,9 @@ export function sectionsFor(course: string, all: string[]): string[] {
   return list.length ? list : all
 }
 
+/** Longest delivery address the database keeps (submit_order). */
+export const ADDRESS_MAX = 300
+
 export function detailsErrors(d: StudentDetails, round: FormRound): Partial<Record<keyof StudentDetails, string>> {
   const e: Partial<Record<keyof StudentDetails, string>> = {}
   const n = nameError(d.name)
@@ -67,6 +70,7 @@ export function detailsErrors(d: StudentDetails, round: FormRound): Partial<Reco
   }
   if (!round.courses.includes(d.course)) e.course = 'Pick your course'
   if (!sectionsFor(d.course, round.sections).includes(d.section)) e.section = 'Pick your section'
+  if ((d.address ?? '').trim().length > ADDRESS_MAX) e.address = `At most ${ADDRESS_MAX} characters`
   return e
 }
 

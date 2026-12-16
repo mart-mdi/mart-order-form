@@ -41,6 +41,13 @@ describe('details', () => {
     expect(detailsErrors({ ...d, batch: "PG'1" }, round).batch).toMatch(/two digits/)
     expect(detailsErrors({ ...d, batch: '' }, round).batch).toBe('Pick your batch')
   })
+  it('the address is optional, at most 300 characters', () => {
+    const d = { name: 'Asha', phone: '9876543210', roll_no: 'X123', batch: "PG'26", course: 'PGDM', section: 'A' }
+    expect(detailsErrors(d, round)).toEqual({})
+    expect(detailsErrors({ ...d, address: '' }, round)).toEqual({})
+    expect(detailsErrors({ ...d, address: 'x'.repeat(300) }, round)).toEqual({})
+    expect(detailsErrors({ ...d, address: 'x'.repeat(301) }, round).address).toMatch(/At most 300/)
+  })
   it('needs batch, course and section from the round lists', () => {
     const e = detailsErrors({ name: 'Asha', phone: '9876543210', roll_no: 'X123', batch: 'Batch 99', course: 'MBA', section: 'Z' }, round)
     expect(Object.keys(e).sort()).toEqual(['batch', 'course', 'section'])
