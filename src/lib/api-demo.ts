@@ -174,7 +174,8 @@ export function createDemoApi(): Api {
       if (usedTxns.has(txn)) fail('This transaction ID is already used for an order')
       if (!files.has(payment.screenshot_path)) fail('Upload the payment screenshot')
       usedTxns.add(txn)
-      profile = { ...details, phone: normalisePhone(details.phone), roll_no: normaliseRoll(details.roll_no) }
+      // the address as submit_order keeps it: one line, blank = none
+      profile = { ...details, phone: normalisePhone(details.phone), roll_no: normaliseRoll(details.roll_no), address: (details.address ?? '').replace(/\s*[\r\n]+\s*/g, ', ').trim() }
       const listed = items.map((it) => cur().find((x) => x.id === it.product_id)!.price_inr)
       const charged = pricesWithDiscount(listed, listed.map((x) => memberPrice(x, myPct(), discount.prices)), myPct() > 0 ? discount.maxItems : 0)
       const lines = items.map((it, i) => {

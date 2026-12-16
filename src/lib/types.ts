@@ -48,6 +48,8 @@ export interface StudentDetails {
   batch: string
   course: string
   section: string
+  /** optional delivery address (outside campus, Delhi NCR); absent in bags saved before it existed */
+  address?: string
 }
 
 export interface OrderForm {

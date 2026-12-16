@@ -6,7 +6,7 @@ import { compressImage } from '../lib/image'
 import { checkoutErrors, draftKey, fitToForm, fullPriceOf, linePrices, lineToCart, linesTotal, restoreDraft, type Draft, type Line } from '../lib/order'
 import type { OrderForm, PaymentQr, StudentDetails, SubmitResult } from '../lib/types'
 import { upiButtons } from '../lib/upi'
-import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, detailsErrors, inr, isOwnBatch, normalisePhone, normaliseRoll, normaliseTxn, sectionsFor, txnError } from '../lib/validate'
+import { NO_BATCH, OTHER_BATCH, OWN_PREFIX, ADDRESS_MAX, detailsErrors, inr, isOwnBatch, normalisePhone, normaliseRoll, normaliseTxn, sectionsFor, txnError } from '../lib/validate'
 import BagList from './BagList'
 import Customiser from './Customiser'
 
@@ -226,6 +226,13 @@ function Checkout({ form, user, draft, setDraft, onBack, onDone }: {
             )}
             <Choice legend="Course" options={round.courses} value={details.course} onChange={setCourse} error={dErr.course} />
             <Choice legend="Section" options={sectionsFor(details.course, round.sections)} value={details.section} onChange={set('section')} error={dErr.section} />
+            <div className="co-wide">
+              <Field label="Address (Optional)" error={dErr.address}
+                hint="For non-campus residents based in Delhi NCR only. Additional Porter delivery charges will apply. Deliveries are restricted to Delhi NCR only.">
+                {(a) => <textarea {...a} className="input" rows={2} maxLength={ADDRESS_MAX} autoComplete="street-address"
+                  placeholder="House / flat, street, area, city, PIN" value={details.address ?? ''} onChange={(e) => set('address')(e.target.value)} />}
+              </Field>
+            </div>
           </div>
         </section>
 

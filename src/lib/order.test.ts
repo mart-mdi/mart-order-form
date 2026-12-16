@@ -135,7 +135,7 @@ describe('draft in this browser', () => {
     const r = restoreDraft(null, { ...form, me })
     expect(r).toMatchObject({ step: 'customise', bag: [], editing: null })
     expect(r.wip).toMatchObject({ product_id: 'navy', size: 'M', batch: "PG'26" })
-    expect(r.details).toEqual(me)
+    expect(r.details).toEqual({ ...me, address: '' })
   })
   it('survives junk', () => {
     expect(restoreDraft('{not json', form).bag).toEqual([])
