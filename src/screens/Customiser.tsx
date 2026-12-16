@@ -214,7 +214,7 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
             onChange={choose}
             render={(id) => {
               const p = form.products.find((x) => x.id === id)!
-              return <><i className="swatch" style={{ background: swatch(p.colour).base }} /><span className="sr-only">{p.colour}, {inr(p.price_inr)}</span></>
+              return <><i className="swatch" style={{ background: swatch(p.colour).base }} /><span className="sr-only">{p.colour}, {inr(nDisc > 0 ? p.price_inr : (p.list_price_inr ?? p.price_inr))}</span></>
             }} />
           {hasStyles && <p className="fineprint cz-note">{optionsNote(colourOptions.length)}</p>}
           <p className="cz-cap">

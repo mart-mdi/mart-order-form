@@ -143,7 +143,8 @@ function Shell({ api }: { api: Api }) {
         ) : tab === 'admin' && form.is_form_admin ? (
           <Admin onLook={() => void reloadLook()} />
         ) : placed ? (
-          <Done r={placed.r} first={placed.first} colour={placed.colour} onOrders={() => go('orders')} onAgain={() => { setPlaced(null); void refresh() }} />
+          // Place another order: wait for the fresh form, so a member's used-up discount never shows again
+          <Done r={placed.r} first={placed.first} colour={placed.colour} onOrders={() => go('orders')} onAgain={() => { setPlaced(null); setForm(null); void refresh() }} />
         ) : !form.round ? (
           <Closed teamOnly={form.team_only_round_open} onOrders={() => go('orders')} />
         ) : (
