@@ -112,12 +112,11 @@ export const hoodieColour = (c: string): HoodieColour =>
   : /plum|purple|wine|berry|magenta|mauve|violet|maroon/i.test(c) ? 'plum'
   : /navy|blue/i.test(c) ? 'navy'
   : 'black'
-/** the 3D hoodie and photo set: the colour, or its zip version (black_zip, sage_zip); navy is the quarter-zip,
- *  plum is made as the pullover only (no zip photos) */
-export type HoodieLook = HoodieColour | 'black_zip' | 'sage_zip'
+/** the 3D hoodie and photo set: the colour, or its zip version (black_zip, sage_zip, plum_zip); navy is the quarter-zip */
+export type HoodieLook = HoodieColour | 'black_zip' | 'sage_zip' | 'plum_zip'
 export function hoodieLook(colour: string, zip = false): HoodieLook {
   const c = hoodieColour(colour)
-  return zip && (c === 'black' || c === 'sage') ? `${c}_zip` : c
+  return zip && c !== 'navy' ? `${c}_zip` : c
 }
 
 /** the hoodie photo itself (same files, same cache as the 3D viewer); the front shows the batch's year */
@@ -125,7 +124,7 @@ function HoodiePhoto({ side, colour, printBatch, zip }: ArtProps) {
   const c = hoodieLook(colour, zip)
   const year = hoodieYear(printBatch)
   // the zip hoodie's back is the pullover's
-  const file = side === 'back' ? `${import.meta.env.BASE_URL}hoodie3d/s_tex_${hoodieColour(colour)}_back.png?v=32` : hoodieFrontFile(c, year)
+  const file = side === 'back' ? `${import.meta.env.BASE_URL}hoodie3d/s_tex_${hoodieColour(colour)}_back.png?v=33` : hoodieFrontFile(c, year)
   const [drawnSrc, setDrawn] = useState<{ key: string; src: string } | null>(null)
   useEffect(() => {
     if (file) return

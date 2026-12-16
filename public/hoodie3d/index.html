@@ -43,6 +43,7 @@
     <button type="button" data-colour="plum" aria-pressed="false"><span class="sw" style="background:#7c4062"></span>Plum</button>
     <button type="button" data-colour="black_zip" aria-pressed="false"><span class="sw" style="background:#1b1b1b"></span>Black zip</button>
     <button type="button" data-colour="sage_zip" aria-pressed="false"><span class="sw" style="background:#7e8677"></span>Sage zip</button>
+    <button type="button" data-colour="plum_zip" aria-pressed="false"><span class="sw" style="background:#7c4062"></span>Plum zip</button>
     <button type="button" data-colour="navy" aria-pressed="false"><span class="sw" style="background:#14242f"></span>Navy</button>
   </div>
   <div class="group" role="group" aria-label="View">
@@ -69,12 +70,13 @@ const INK = { black: '#978dbd', sage: '#d9d8c7', plum: '#dea595', navy: '#e4e6ea
 // sizes and depths come from stitch.py (meta: px = world units per pixel, z = depth * zscale - zoff)
 const HEIGHT = 1.6
 const qs = new URLSearchParams(location.search), EMBED = qs.has('embed')
-const V = '32'  // asset version: bump when the assets change
+const V = '33'  // asset version: bump when the assets change
 
 const meta = await (await fetch('s_meta.json?v=' + V)).json()
-// the zip hoodie (black_zip, sage_zip) is its pullover with the zipper and pockets drawn on the front
+// the zip hoodie (black_zip, sage_zip, plum_zip) is its pullover with the zipper and pockets drawn on the front
 // (tools/hoodie3d/zip.py): same shape, back, prints and year layout, so it borrows all of those
-for (const [k, v] of Object.entries(meta)) if (v.base) meta[k] = { ...meta[v.base], ...v, depth: v.base, back: v.base }
+// (plum_zip takes plum's borrowed depth: Sage's)
+for (const [k, v] of Object.entries(meta)) if (v.base) meta[k] = { ...meta[v.base], ...v, depth: meta[v.base].depth || v.base, back: v.base }
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src + '?v=' + V })
 
 const stage = document.getElementById('stage')
@@ -495,7 +497,7 @@ await document.fonts.load('800 40px Archivo').catch(() => {})
 await build()
 tick()
 window.__ready = true
-// the order form drives it: { colour: 'black'|'sage'|'plum'|'black_zip'|'sage_zip'|'navy', name, year: two digits ('28' = Batch of 2028) or 'none', view: 'front'|'back'|'spin' }
+// the order form drives it: { colour: 'black'|'sage'|'plum'|'black_zip'|'sage_zip'|'plum_zip'|'navy', name, year: two digits ('28' = Batch of 2028) or 'none', view: 'front'|'back'|'spin' }
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || typeof e.data !== 'object' || !e.data) return
   const d = e.data

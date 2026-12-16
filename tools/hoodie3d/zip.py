@@ -2,7 +2,7 @@
 # stitched placket either side and the puller) is cut from a photo of the actual black zip hoodie
 # (raw_zip_black.jpg: the zip strip of a phone photo, garment flat on a table), straightened, and
 # used as a detail layer (its brightness over the fabric's), so it takes the pullover photo's light.
-# Black: the coil stays black. Sage: coil and puller recoloured silver. (It has pockets, as the
+# Black: the coil stays black. Sage and plum: coil and puller recoloured silver. (It has pockets, as the
 # pullover does, but they don't show on the photo; the form says so in the Style step.)
 # Run from tools/hoodie3d after the pullover fronts exist in public/hoodie3d:
 #   python zip.py ../../public/hoodie3d
@@ -28,6 +28,7 @@ COIL = [(60, 161), (200, 162), (550, 156), (850, 162), (1200, 160), (1300, 156),
 GEOM = {
     "black": {"neck": (212, 124), "x": 229, "hem": 496, "metal": None},
     "sage": {"neck": (213, 121), "x": 229, "hem": 495, "metal": (158, 162, 168)},
+    "plum": {"neck": (222, 105), "x": 229, "hem": 495, "metal": (158, 162, 168)},
 }
 VARIANTS = ["", "_none", "_20", "_26", "_28"]
 
