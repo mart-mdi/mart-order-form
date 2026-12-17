@@ -1,6 +1,6 @@
 import type { ThemeId } from './theme'
 import type {
-  DiscountList,
+  DiscountList, SpecialDiscount,
   AdminFormRound, AdminState, CartItem, MyOrder, OrderForm, PaymentQr, ProductPatch, QrRotation, StudentDetails, SubmitResult,
 } from './types'
 
@@ -62,6 +62,10 @@ export interface Api {
     discounts(campaignId: string): Promise<DiscountList>
     /** Replace the round's discount list and listed emails' item limit; returns how many emails are on it. */
     saveDiscounts(campaignId: string, pct: number, emails: string[], maxItems: number, prices: Record<string, number>): Promise<number>
+    /** The round's special per-person discounts. */
+    specialDiscounts(campaignId: string): Promise<SpecialDiscount[]>
+    /** Add or change one person's special discount; offInr null removes it. */
+    saveSpecialDiscount(campaignId: string, email: string, offInr: number | null, maxItems: number, note: string | null): Promise<void>
   }
 }
 

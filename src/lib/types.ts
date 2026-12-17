@@ -18,6 +18,8 @@ export interface FormRound {
   discount_pct?: number
   /** listed emails: how many items per order get the member price (null/absent = every item) */
   discount_items?: number | null
+  /** a special discount for this person: ₹ off per item on discount_items items (replaces the member price) */
+  special_off_inr?: number | null
 }
 
 export interface FormProduct {
@@ -168,4 +170,14 @@ export interface DiscountList {
   /** member prices set outright: { "full price": member price }; absent on older databases */
   prices?: Record<string, number>
   emails: string[]
+}
+
+/** One person's special discount in a round (form admins only) */
+export interface SpecialDiscount {
+  email: string
+  /** ₹ off per item */
+  off_inr: number
+  /** on at most this many items, across all their orders in the round */
+  max_items: number
+  note: string | null
 }

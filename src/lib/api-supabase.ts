@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Api } from './api'
 import { clearDrafts } from './order'
 import { resolveTheme } from './theme'
-import type { AdminState, DiscountList, MyOrder, OrderForm, PaymentQr, QrRotation, SubmitResult } from './types'
+import type { AdminState, DiscountList, MyOrder, SpecialDiscount, OrderForm, PaymentQr, QrRotation, SubmitResult } from './types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 // Publishable (anon) key: public by design. Students have no table rights; they use RPCs.
@@ -178,6 +178,16 @@ export function createSupabaseApi(): Api {
         if (error && /form_admin_set_discounts|schema cache/i.test(error.message)) throw new Error('Member prices need the 20261214150000 database update (MART Orders). Ask whoever runs Supabase to apply it.')
         if (error) throw error
         return data as number
+      },
+      async specialDiscounts(campaignId) {
+        const { data, error } = await sb.rpc('form_admin_special_discounts', { p_campaign_id: campaignId })
+        // before 20261217120000_form_special_discounts.sql is run: say so instead of a database error
+        if (error && /form_admin_special_discounts|schema cache/i.test(error.message)) throw new Error('Special discounts need the 20261217120000 database update (MART Orders). Ask whoever runs Supabase to apply it.')
+        if (error) throw error
+        return data as SpecialDiscount[]
+      },
+      async saveSpecialDiscount(campaignId, email, offInr, maxItems, note) {
+        ok(await sb.rpc('form_admin_set_special_discount', { p_campaign_id: campaignId, p_email: email, p_off_inr: offInr, p_max_items: maxItems, p_note: note }))
       },
     },
   }
