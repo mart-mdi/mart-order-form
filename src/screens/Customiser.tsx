@@ -144,6 +144,8 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
   const total = linesTotal(form, bag)
   // what this item costs with the rest of the bag: MART members get the member price on only a few items
   const pct = round.discount_pct ?? 0
+  // a special discount for this person: ₹ off per item (replaces the member price)
+  const special = round.special_off_inr ?? 0
   const nDisc = round.discount_items ?? cap
   const listPrice = product ? (product.list_price_inr ?? product.price_inr) : 0
   const withWip = editing ? bag.map((l) => (l.key === editing ? wip : l)) : [...bag, wip]
@@ -300,11 +302,11 @@ export default function Customiser({ form, draft, setDraft, onCheckout }: {
           )}
         </section>
 
-        {pct > 0 && product && off > 0 && (
+        {(pct > 0 || special > 0) && product && off > 0 && (
           // listed emails: said right by the price they pay, on phones and laptops
           <p className="cz-deal">
-            {nDisc === 0 ? <><b>MART member discount</b> · already used on your earlier orders</> : <>
-              <b>{off}% off for MART members</b> on {nDisc} {nDisc === 1 ? 'item' : 'items'}
+            {nDisc === 0 ? <><b>{special > 0 ? 'Your special discount' : 'MART member discount'}</b> · already used on your earlier orders</> : <>
+              <b>{special > 0 ? `${inr(special)} off for you` : `${off}% off for MART members`}</b> on {nDisc} {nDisc === 1 ? 'item' : 'items'}
               {wipPrice < listPrice ? <> · <s>{inr(listPrice)}</s> {inr(wipPrice)}</> : <> · already used</>}</>}
           </p>
         )}

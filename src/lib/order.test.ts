@@ -124,6 +124,15 @@ describe('cart', () => {
   it('totals the prices from the form', () => {
     expect(linesTotal(form, [line(), line({ product_id: 'black' })])).toBe(1748)
   })
+  it('a special discount (₹100 off) is on its items only; the rest in full', () => {
+    const special: OrderForm = {
+      ...form,
+      round: { ...form.round!, discount_pct: 0, special_off_inr: 100, discount_items: 2 },
+      products: [{ ...navy, price_inr: 599, list_price_inr: 699 }, { ...black, price_inr: 949, list_price_inr: 1049 }],
+    }
+    expect(linesTotal(special, [line(), line(), line()])).toBe(599 + 599 + 699)
+    expect(linesTotal({ ...special, round: { ...special.round!, discount_items: 0 } }, [line()])).toBe(699)
+  })
 })
 
 describe('draft in this browser', () => {

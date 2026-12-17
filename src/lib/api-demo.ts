@@ -3,7 +3,7 @@
 import type { Api } from './api'
 import { memberPrice, pricesWithDiscount, type MemberPrices } from './discount'
 import { NO_BATCH, clearDrafts, ownBatchOk } from './order'
-import type { AdminQr, AdminRound, MyOrder, OrderForm, PaymentStatus } from './types'
+import type { AdminQr, AdminRound, MyOrder, OrderForm, PaymentStatus, SpecialDiscount } from './types'
 import { detailsErrors, normalisePhone, normaliseRoll, normaliseTxn, printNameError, sizeOk, txnError } from './validate'
 
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms))
@@ -36,10 +36,17 @@ export function createDemoApi(): Api {
   const campaignId = 'demo-round'
   // the round's discount list (as form_discounts): empty until a form admin adds emails in Admin
   const discount = { pct: 10, maxItems: 2, emails: [] as string[], prices: {} as MemberPrices }
-  const myPct = () => (discount.emails.includes(me.email) ? discount.pct : 0)
-  // items this student already got at the member price, across their orders (as form_discount_used)
+  // special per-person discounts (as form_special_discounts): ₹ off per item, replaces the member price
+  let specials: SpecialDiscount[] = []
+  const mySpecial = () => specials.find((s) => s.email === me.email)
+  const myOff = () => mySpecial()?.off_inr ?? 0
+  const myPct = () => (myOff() > 0 ? 0 : discount.emails.includes(me.email) ? discount.pct : 0)
+  // items this student already got at the member price / with their special discount (as form_discount_used / form_special_used)
   let discountUsed = 0
-  const myDiscountItems = () => Math.max(discount.maxItems - discountUsed, 0)
+  let specialUsed = 0
+  const myDiscountItems = () => (myOff() > 0 ? Math.max(mySpecial()!.max_items - specialUsed, 0) : Math.max(discount.maxItems - discountUsed, 0))
+  const itemPrice = (full: number) => (myOff() > 0 ? Math.max(full - myOff(), 0) : memberPrice(full, myPct(), discount.prices))
+  const hasDiscount = () => myOff() > 0 || myPct() > 0
   // listed emails get the member price on at most discount.maxItems items per order (as submit_order)
   const round = {
     campaign_id: campaignId, is_open: true, title: 'Batch Tees 2026', intro: 'Orders close Friday 6 pm. Collect from MART when your item is ready.',
@@ -132,10 +139,10 @@ export function createDemoApi(): Api {
       await delay()
       const active = qrs.find((q) => q.active)
       return {
-        round: round.is_open ? { ...round, title: round.title || 'Batch Tees 2026', discount_pct: myPct(), discount_items: myPct() > 0 ? myDiscountItems() : null } : null,
+        round: round.is_open ? { ...round, title: round.title || 'Batch Tees 2026', discount_pct: myPct(), special_off_inr: myOff() || null, discount_items: hasDiscount() ? myDiscountItems() : null } : null,
         products: round.is_open
           ? cur().filter((p) => p.form.shown).map((p) => ({
-              id: p.id, name: p.name, colour: p.colour, price_inr: memberPrice(p.price_inr, myPct(), discount.prices), list_price_inr: p.price_inr, sizes: p.sizes,
+              id: p.id, name: p.name, colour: p.colour, price_inr: itemPrice(p.price_inr), list_price_inr: p.price_inr, sizes: p.sizes,
               description: p.form.description, photo_paths: p.form.photo_paths, allow_custom_size: p.form.allow_custom_size,
             }))
           : [],
@@ -182,8 +189,10 @@ export function createDemoApi(): Api {
       // the address as submit_order keeps it: one line, blank = none
       profile = { ...details, phone: normalisePhone(details.phone), roll_no: normaliseRoll(details.roll_no), address: (details.address ?? '').replace(/\s*[\r\n]+\s*/g, ', ').trim() }
       const listed = items.map((it) => cur().find((x) => x.id === it.product_id)!.price_inr)
-      const charged = pricesWithDiscount(listed, listed.map((x) => memberPrice(x, myPct(), discount.prices)), myPct() > 0 ? myDiscountItems() : 0)
-      discountUsed += charged.filter((x, i) => x < listed[i]!).length
+      const charged = pricesWithDiscount(listed, listed.map(itemPrice), hasDiscount() ? myDiscountItems() : 0)
+      const got = charged.filter((x, i) => x < listed[i]!).length
+      if (myOff() > 0) specialUsed += got
+      else discountUsed += got
       const lines = items.map((it, i) => {
         const p = cur().find((x) => x.id === it.product_id)!
         p.ordered++
@@ -291,6 +300,21 @@ export function createDemoApi(): Api {
         discount.maxItems = maxItems
         discount.emails = list
         return list.length
+      },
+      async specialDiscounts(cid) {
+        await delay(80)
+        return cid === campaignId ? specials.map((s) => ({ ...s })) : []
+      },
+      async saveSpecialDiscount(cid, email, offInr, maxItems, note) {
+        await delay()
+        if (cid !== campaignId) fail('Demo: only the first round has products')
+        const e = email.trim().toLowerCase()
+        if (offInr === null) { specials = specials.filter((s) => s.email !== e); return }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) fail(`Not an email ID: ${e}`)
+        if (!(Number.isInteger(offInr) && offInr >= 1)) fail('The discount must be a whole number of rupees, at least ₹1')
+        if (!(maxItems >= 1 && maxItems <= 6)) fail('Discounted items must be between 1 and 6')
+        const s = { email: e, off_inr: offInr, max_items: maxItems, note: note?.trim() || null }
+        specials = [...specials.filter((x) => x.email !== e), s]
       },
       async setTheme(cid, theme) {
         await delay()

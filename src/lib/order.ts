@@ -141,7 +141,7 @@ export const fullPriceOf = (form: OrderForm, l: Pick<Line, 'product_id'>) => {
 export function linePrices(form: OrderForm, lines: Pick<Line, 'product_id'>[]): number[] {
   const member = lines.map((l) => form.products.find((p) => p.id === l.product_id)?.price_inr ?? 0)
   const full = lines.map((l) => fullPriceOf(form, l))
-  const n = (form.round?.discount_pct ?? 0) > 0 ? (form.round?.discount_items ?? lines.length) : 0
+  const n = (form.round?.discount_pct ?? 0) > 0 || (form.round?.special_off_inr ?? 0) > 0 ? (form.round?.discount_items ?? lines.length) : 0
   return pricesWithDiscount(full, member, n)
 }
 export const linesTotal = (form: OrderForm, lines: Pick<Line, 'product_id'>[]) => linePrices(form, lines).reduce((s, x) => s + x, 0)

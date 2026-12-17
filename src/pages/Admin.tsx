@@ -6,7 +6,7 @@ import { friendlyError } from '../lib/api'
 import { swatch } from '../lib/colours'
 import { clampBox, cropImage, startBox, type Box } from '../lib/crop'
 import { THEMES, THEME_IDS, resolveTheme, type ThemeId } from '../lib/theme'
-import type { AdminProduct, AdminQr, AdminRound, AdminState, QrRotation } from '../lib/types'
+import type { AdminProduct, AdminQr, AdminRound, AdminState, QrRotation, SpecialDiscount } from '../lib/types'
 import { inr } from '../lib/validate'
 import { deadlineText, fromLocalInput, toLocalInput } from '../lib/countdown'
 import { discountedPrice, parseEmails, percentOff } from '../lib/discount'
@@ -70,6 +70,7 @@ export default function Admin({ onLook }: { onLook(): void }) {
           <h2>Round</h2>
           {round && <RoundCard round={round} run={run} />}
           {round && <DiscountCard key={round.campaign_id} round={round} />}
+          {round && <SpecialDiscountCard key={`special-${round.campaign_id}`} round={round} />}
           {round && <LookCard round={round} isSuper={isSuper} run={run} onLook={onLook} />}
           <h2>Payment QR</h2>
           <p className="note">One QR is live at a time. QRs in the rotation take turns by themselves: 10 orders each in round 1, then 5 each from round 2 on. Students whose QR doesn&apos;t work can switch to another QR in the rotation. Orders started on a QR taken down still go through for 2 hours. A QR that isn&apos;t live can be deleted.</p>
@@ -219,6 +220,91 @@ function DiscountCard({ round }: { round: AdminRound }) {
               value={text} onChange={(e) => setText(e.target.value)} />}
           </Field>
           <button type="button" className="btn ghost" onClick={() => void save()} disabled={busy || !dirty}>{busy ? 'Saving…' : dirty ? 'Save discount list' : 'Saved'}</button>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** A fixed ₹ off per item for one person (e.g. ₹100 on up to 2 items). Tied to their Google sign-in, so it
+ *  can't be shared like a coupon; it replaces the member price for them. The database checks it on each order. */
+function SpecialDiscountCard({ round }: { round: AdminRound }) {
+  const api = useApi()
+  const toast = useToast()
+  const [list, setList] = useState<SpecialDiscount[] | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [email, setEmail] = useState('')
+  const [off, setOff] = useState('')
+  const [maxItems, setMaxItems] = useState(2)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(() => api.admin.specialDiscounts(round.campaign_id).then(setList, (e) => setErr(friendlyError(e))), [api, round.campaign_id])
+  useEffect(() => { void load() }, [load])
+
+  const e = email.trim().toLowerCase()
+  const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)
+  const offOk = /^\d+$/.test(off) && Number(off) >= 1
+  const maxOk = Number.isInteger(maxItems) && maxItems >= 1 && maxItems <= 6
+  const save = async (to: string, offInr: number | null, max: number, n: string | null, done: string) => {
+    setBusy(true)
+    try {
+      await api.admin.saveSpecialDiscount(round.campaign_id, to, offInr, max, n)
+      await load()
+      toast(done)
+      return true
+    } catch (x) {
+      toast(friendlyError(x))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+  const add = async () => {
+    if (!emailOk) return toast('Enter the person’s email ID')
+    if (!offOk) return toast('Enter the ₹ off per item, in whole rupees')
+    if (!maxOk) return toast('Discounted items must be between 1 and 6')
+    const existed = list?.some((s) => s.email === e)
+    if (await save(e, Number(off), maxItems, note.trim() || null, existed ? `Updated the discount for ${e}` : `${e} gets ${inr(Number(off))} off`)) {
+      setEmail(''); setOff(''); setMaxItems(2); setNote('')
+    }
+  }
+
+  return (
+    <div className="card stack discount-card">
+      <div className="row-between">
+        <b>Special discounts</b>
+        <span className={list?.length ? 'badge ok' : 'badge'}>{list ? (list.length ? `${list.length} ${list.length === 1 ? 'person' : 'people'}` : 'None') : '…'}</span>
+      </div>
+      {err ? <p className="error" role="alert">{err}</p> : !list ? <p className="note">Loading…</p> : (
+        <>
+          <p className="note">A fixed amount off for one person, e.g. ₹100 off on up to 2 items. Only that Google account gets it, so it can’t be passed on like a code. It replaces the MART member price for them; after their items they pay the full price.</p>
+          {list.map((s) => (
+            <div key={s.email} className="row-between">
+              <div>
+                <div>{s.email}</div>
+                <div className="fineprint">{inr(s.off_inr)} off each, on up to {s.max_items} {s.max_items === 1 ? 'item' : 'items'}{s.note ? ` · ${s.note}` : ''}</div>
+              </div>
+              <button type="button" className="btn ghost" disabled={busy}
+                onClick={() => { if (window.confirm(`Remove ${s.email}'s special discount? Orders already placed keep their price.`)) void save(s.email, null, s.max_items, null, `Removed the discount for ${s.email}`) }}>
+                Remove
+              </button>
+            </div>
+          ))}
+          <Field label="Email ID" hint="The Google account they sign in with. Adding someone already listed changes their discount.">
+            {(a) => <input {...a} className="input" type="email" spellCheck={false} autoCapitalize="off" placeholder="name.pgdm26@mdi.ac.in" value={email} onChange={(x) => setEmail(x.target.value)} />}
+          </Field>
+          <div className="two">
+            <Field label="₹ off per item">
+              {(a) => <input {...a} className="input" inputMode="numeric" placeholder="100" value={off} onChange={(x) => setOff(x.target.value.replace(/\D/g, '').slice(0, 6))} />}
+            </Field>
+            <Field label="On up to (items)">
+              {(a) => <input {...a} className="input" type="number" min={1} max={6} value={Number.isNaN(maxItems) ? '' : maxItems} onChange={(x) => setMaxItems(x.target.valueAsNumber)} />}
+            </Field>
+          </div>
+          <Field label="Note (optional)" hint="Why they get it, for the team">
+            {(a) => <input {...a} className="input" maxLength={200} value={note} onChange={(x) => setNote(x.target.value)} />}
+          </Field>
+          <button type="button" className="btn ghost" onClick={() => void add()} disabled={busy || !email.trim() || !off}>{busy ? 'Saving…' : 'Add discount'}</button>
         </>
       )}
     </div>
